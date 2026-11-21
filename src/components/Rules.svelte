@@ -26,7 +26,9 @@
     { key: 'currencySymbol', type: 'text', fallback: '$' },
     { key: 'locale', type: 'select', fallback: 'id-ID', options: LOCALE_OPTIONS },
     { key: 'monthDays', type: 'number', min: 28, max: 31, fallback: 30 },
-    { key: 'firstDayWeekday', type: 'select', fallback: 'Saturday', options: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] }
+    { key: 'firstDayWeekday', type: 'select', fallback: 'Saturday', options: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] },
+    { key: 'overLabel', type: 'text', fallback: 'Over' },
+    { key: 'underLabel', type: 'text', fallback: 'Under' }
   ]
   const periodNow = $derived(currentLocalePeriod(basicConfigData.locale))
   const configFields = $derived(CONFIG_FIELDS.flatMap((field) => field.key === 'locale'

@@ -16,6 +16,7 @@ export const ICONS = {
   success: 'tabler:circle-check',
   themeDark: 'tabler:moon',
   themeLight: 'tabler:sun',
+  timesheet: 'tabler:clock-plus',
   arrowLeft: 'tabler:arrow-left',
   arrowRight: 'tabler:arrow-right',
   stepConfig: 'tabler:settings',

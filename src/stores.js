@@ -4,7 +4,7 @@
  */
 
 import { writable, derived } from 'svelte/store'
-import { storage } from './core.js'
+import { periodKey, storage } from './core.js'
 import { DEFAULT_RULES, createRule, validateRule, getNextOrder, ensureRuleId } from './rules.js'
 import {
   DEFAULT_PAGE_LABELS,
@@ -145,12 +145,7 @@ salaryRecords.subscribe(value => storage.set('xpayroll_salary_records', value))
 // DERIVED STORES
 // ============================================================================
 
-export const currentPeriod = derived([], () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  return `${year}-${month}`
-})
+export const currentPeriod = derived([], () => periodKey())
 
 // ============================================================================
 // ACTIONS

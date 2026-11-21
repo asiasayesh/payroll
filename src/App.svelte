@@ -4,12 +4,15 @@
   import Icon from '@iconify/svelte/dist/OfflineIcon.svelte'
   import { ICONS } from './lib/icons.js'
   import { theme, toggleTheme } from './stores.js'
-  import { storage, defaultSessionBasename } from './core.js'
+  import { periodKey, storage, defaultSessionBasename } from './core.js'
+  import { normalizeBasicConfig } from './persist.js'
+  import { applyTimesheet } from './timesheet.js'
   import { filenamePromptDialog } from './lib/dialog.js'
   import { toasts } from './lib/toast.js'
   import pkg from '../package.json'
 
   let fileInput = $state()
+  let timesheetInput = $state()
 
   // Apply theme to document on mount and changes
   $effect(() => {
@@ -27,6 +30,24 @@
     toasts.error(result?.error || 'Invalid or incompatible backup file')
     e.target.value = ''
   }
+  const handleTimesheet = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    const sheet = file ? await file.text().then(JSON.parse).catch(() => null) : null
+    const config = normalizeBasicConfig(storage.get('xpayroll_basic_config', {}))
+    const result = applyTimesheet({
+      sheet,
+      employees: storage.get('xpayroll_employees', []),
+      attendance: storage.get('xpayroll_attendance_items', {}),
+      period: periodKey(),
+      overLabel: config.overLabel,
+      underLabel: config.underLabel
+    })
+    if (!result.ok) return toasts.error(result.error)
+    if (!result.matched) return toasts.error('No employee matched')
+    storage.set('xpayroll_attendance_items', result.attendance)
+    location.reload()
+  }
   const handleSave = async () => {
     const locale = storage.get('xpayroll_basic_config', {})?.locale
     const prefix = defaultSessionBasename(locale)
@@ -37,17 +58,21 @@
 </script>
 
 <div class="toolbar">
-  <button class="toolbar-btn" onclick={handleSave} aria-label="Save session">
+  <button class="toolbar-btn" onclick={handleSave} aria-label="Save session" title="Save session">
     <Icon icon={ICONS.save} width="1.5rem" height="1.5rem" />
   </button>
-  <button class="toolbar-btn" onclick={() => fileInput.click()} aria-label="Load session">
+  <button class="toolbar-btn" onclick={() => fileInput.click()} aria-label="Load session" title="Load session">
     <Icon icon={ICONS.folderOpen} width="1.5rem" height="1.5rem" />
   </button>
-  <button class="toolbar-btn" onclick={toggleTheme} aria-label="Toggle color scheme">
+  <button class="toolbar-btn" onclick={() => timesheetInput.click()} aria-label="Import timesheet" title="Import timesheet">
+    <Icon icon={ICONS.timesheet} width="1.5rem" height="1.5rem" />
+  </button>
+  <button class="toolbar-btn" onclick={toggleTheme} aria-label="Toggle color scheme" title="Toggle color scheme">
     <Icon icon={$theme.mode === 'dark' ? ICONS.themeLight : ICONS.themeDark} width="1.5rem" height="1.5rem" />
   </button>
 </div>
 <input type="file" accept=".json,.zip,.ziip,.txt" bind:this={fileInput} onchange={handleLoad} hidden />
+<input type="file" accept=".json" bind:this={timesheetInput} onchange={handleTimesheet} hidden />
 
 <main class="app-content">
   <Payroll />

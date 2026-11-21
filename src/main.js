@@ -23,6 +23,7 @@ const TABLER_ICON_NAMES = [
   'circle-minus',
   'clock',
   'clock-hour-4',
+  'clock-plus',
   'device-floppy',
   'edit',
   'eye',

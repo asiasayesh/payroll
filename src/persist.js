@@ -96,6 +96,8 @@ export const DEFAULT_BASIC_CONFIG = {
   overtimeRate: 1.5,
   undertimeRate: 0.5,
   footerLabel: '',
+  overLabel: 'Over',
+  underLabel: 'Under',
   printLabels: { ...DEFAULT_PRINT_LABELS },
   pageLabels: { ...DEFAULT_PAGE_LABELS }
 }
@@ -228,6 +230,8 @@ export const normalizeBasicConfig = (c) => {
     organizationName: String(c?.organizationName ?? DEFAULT_BASIC_CONFIG.organizationName),
     currencySymbol: String(c?.currencySymbol ?? DEFAULT_BASIC_CONFIG.currencySymbol),
     footerLabel: String(c?.footerLabel ?? ''),
+    overLabel: labelOr(c?.overLabel, DEFAULT_BASIC_CONFIG.overLabel),
+    underLabel: labelOr(c?.underLabel, DEFAULT_BASIC_CONFIG.underLabel),
     firstDayWeekday: String(c?.firstDayWeekday || DEFAULT_BASIC_CONFIG.firstDayWeekday)
   }
 }

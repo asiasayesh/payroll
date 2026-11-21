@@ -49,6 +49,9 @@ export const formatCurrency = (amount, locale = 'id-ID', currency = 'IDR', curre
   }).format(numAmount)
 }
 
+export const periodKey = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+
 export const formatHours = (hours) => {
   const h = Math.floor(hours)
   const m = Math.round((hours - h) * 60)
