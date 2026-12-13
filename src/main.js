@@ -1,14 +1,14 @@
-import "@fontsource/baloo-2"
-import "@fontsource/bungee"
-import "@fontsource/jetbrains-mono/400.css"
-import "@fontsource/jetbrains-mono/500.css"
-import "@fontsource/jetbrains-mono/600.css"
+import '@fontsource/baloo-2'
+import '@fontsource/bungee'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/jetbrains-mono/600.css'
 import '@styles'
 
-import { mount } from 'svelte'
-import App from './App.svelte'
 import { addCollection } from '@iconify/svelte/dist/offline-functions.js'
 import tabler from '@iconify-json/tabler/icons.json'
+import { mount } from 'svelte'
+import App from './App.svelte'
 
 const TABLER_ICON_NAMES = [
   'adjustments',
@@ -40,16 +40,18 @@ const TABLER_ICON_NAMES = [
   'sun',
   'trash',
   'users',
-  'x'
+  'x',
 ]
 
 const tablerCollection = {
   prefix: 'tabler',
   width: tabler.width,
   height: tabler.height,
-  icons: Object.fromEntries(TABLER_ICON_NAMES.map((name) => [name, tabler.icons[name]]).filter(([, icon]) => Boolean(icon)))
+  icons: Object.fromEntries(
+    TABLER_ICON_NAMES.map(name => [name, tabler.icons[name]]).filter(([, icon]) => Boolean(icon)),
+  ),
 }
 
 addCollection(tablerCollection)
 
-mount(App, { target: document.getElementById('app') }) 
+mount(App, { target: document.getElementById('app') })

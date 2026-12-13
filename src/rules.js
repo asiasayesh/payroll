@@ -3,8 +3,8 @@
  * Flexible, user-configurable calculation rules system
  */
 
-import { getProbationExclusions, ruleMatchesProbationList } from './probation.js'
 import { attendancePay, normalizeAttendance } from './core.js'
+import { getProbationExclusions, ruleMatchesProbationList } from './probation.js'
 
 // ============================================================================
 // RULE TYPES & STRUCTURE
@@ -17,16 +17,16 @@ export const RULE_TYPES = {
   DAYS_MULTIPLIER: 'days_multiplier',
   PERCENTAGE_MONTHLY: 'percentage_monthly',
   PERCENTAGE_BASE: 'percentage_base',
-  HOURLY_MULTIPLIER: 'hourly_multiplier'
+  HOURLY_MULTIPLIER: 'hourly_multiplier',
 }
 
 const LEGACY_RULE_TYPES = {
-  PRORATED: 'prorated'
+  PRORATED: 'prorated',
 }
 
 export const RULE_CATEGORIES = {
   BONUS: 'bonus',
-  DEDUCTION: 'deduction'
+  DEDUCTION: 'deduction',
 }
 
 export const CRITERIA_TYPES = {
@@ -36,7 +36,7 @@ export const CRITERIA_TYPES = {
   FEMALE: 'female',
   HAS_CHILDREN: 'has_children',
   HAS_NO_CHILDREN: 'no_children',
-  CUSTOM: 'custom'
+  CUSTOM: 'custom',
 }
 
 // ============================================================================
@@ -52,7 +52,7 @@ export const DEFAULT_RULES = [
     criteria: { appliesTo: [] },
     category: RULE_CATEGORIES.BONUS,
     order: 1,
-    enabled: true
+    enabled: true,
   },
   {
     id: 'insurance',
@@ -62,7 +62,7 @@ export const DEFAULT_RULES = [
     criteria: { appliesTo: [] },
     category: RULE_CATEGORIES.DEDUCTION,
     order: 2,
-    enabled: true
+    enabled: true,
   },
   {
     id: 'marital_bonus',
@@ -72,8 +72,8 @@ export const DEFAULT_RULES = [
     criteria: { appliesTo: [CRITERIA_TYPES.MARRIED] },
     category: RULE_CATEGORIES.BONUS,
     order: 3,
-    enabled: true
-  }
+    enabled: true,
+  },
 ]
 
 // ============================================================================
@@ -81,32 +81,41 @@ export const DEFAULT_RULES = [
 // ============================================================================
 
 // Normalize percentage: values >= 1 treated as whole % (7 → 0.07), values < 1 as decimal
-export const normalizePercentage = (value) => value >= 1 ? value / 100 : value
+export const normalizePercentage = value => (value >= 1 ? value / 100 : value)
 
 // ============================================================================
 // RULE VALIDATION
 // ============================================================================
 
-export const validateRule = (rule) => {
+export const validateRule = rule => {
   const validTypes = [...Object.values(RULE_TYPES), ...Object.values(LEGACY_RULE_TYPES)]
   const validations = [
     [!rule.id || rule.id.length < 2, 'id', 'Rule ID must be at least 2 characters'],
     [!rule.label || rule.label.length < 2, 'label', 'Rule label must be at least 2 characters'],
     [!validTypes.includes(rule.type), 'type', 'Invalid rule type'],
     [typeof rule.value !== 'number' || rule.value < 0, 'value', 'Value must be a positive number'],
-    [!rule.criteria || !rule.criteria.appliesTo || !Array.isArray(rule.criteria.appliesTo), 'criteria', 'Criteria must specify appliesTo as an array'],
-    [rule.criteria?.appliesTo && !rule.criteria.appliesTo.every(criteria => Object.values(CRITERIA_TYPES).includes(criteria)), 'criteria', 'Invalid criteria type in array'],
+    [
+      !rule.criteria?.appliesTo || !Array.isArray(rule.criteria?.appliesTo),
+      'criteria',
+      'Criteria must specify appliesTo as an array',
+    ],
+    [
+      rule.criteria?.appliesTo &&
+        !rule.criteria.appliesTo.every(criteria => Object.values(CRITERIA_TYPES).includes(criteria)),
+      'criteria',
+      'Invalid criteria type in array',
+    ],
     [!Object.values(RULE_CATEGORIES).includes(rule.category), 'category', 'Invalid category'],
-    [typeof rule.order !== 'number' || rule.order < 0, 'order', 'Order must be a positive number']
+    [typeof rule.order !== 'number' || rule.order < 0, 'order', 'Order must be a positive number'],
   ]
-  
+
   const errors = validations
     .filter(([condition]) => condition)
     .reduce((acc, [, field, message]) => {
       acc[String(field)] = message
       return acc
     }, {})
-  
+
   return Object.keys(errors).length === 0 ? null : errors
 }
 
@@ -115,66 +124,64 @@ export const validateRule = (rule) => {
 // ============================================================================
 
 const CRITERIA_CHECKERS = {
-  [CRITERIA_TYPES.MARRIED]: (emp) => emp.maritalStatus === 'married',
-  [CRITERIA_TYPES.SINGLE]: (emp) => emp.maritalStatus === 'single',
-  [CRITERIA_TYPES.MALE]: (emp) => emp.gender === 'male',
-  [CRITERIA_TYPES.FEMALE]: (emp) => emp.gender === 'female',
-  [CRITERIA_TYPES.HAS_CHILDREN]: (emp) => (emp.childrenStatus || 'no_children') === 'has_children',
-  [CRITERIA_TYPES.HAS_NO_CHILDREN]: (emp) => (emp.childrenStatus || 'no_children') === 'no_children',
-  [CRITERIA_TYPES.CUSTOM]: () => false // Custom conditions not implemented yet
+  [CRITERIA_TYPES.MARRIED]: emp => emp.maritalStatus === 'married',
+  [CRITERIA_TYPES.SINGLE]: emp => emp.maritalStatus === 'single',
+  [CRITERIA_TYPES.MALE]: emp => emp.gender === 'male',
+  [CRITERIA_TYPES.FEMALE]: emp => emp.gender === 'female',
+  [CRITERIA_TYPES.HAS_CHILDREN]: emp => (emp.childrenStatus || 'no_children') === 'has_children',
+  [CRITERIA_TYPES.HAS_NO_CHILDREN]: emp => (emp.childrenStatus || 'no_children') === 'no_children',
+  [CRITERIA_TYPES.CUSTOM]: () => false, // Custom conditions not implemented yet
 }
 
 export const appliesToEmployee = (rule, employee) => {
   const { appliesTo } = rule.criteria
-  
+
   // If no criteria selected, applies to all
   if (!appliesTo || appliesTo.length === 0) return true
-  
+
   // Check if employee matches ANY of the selected criteria (OR logic)
   return appliesTo.some(criteria => CRITERIA_CHECKERS[criteria]?.(employee) ?? false)
 }
 
-const rawHoursDelta = (items) =>
-  (items || []).reduce((sum, item) => sum + (Number(item.hours) || 0), 0)
+const rawHoursDelta = items => (items || []).reduce((sum, item) => sum + (Number(item.hours) || 0), 0)
 
 /** Full days from attendance hours delta; uses floor so only complete days count. */
 const hoursDeltaToDays = (rawHours, workdayHours) =>
   rawHours >= 0 ? Math.floor(rawHours / workdayHours) : -Math.floor(Math.abs(rawHours) / workdayHours)
 
-const resolveWorkdayHours = (config) => {
+const resolveWorkdayHours = config => {
   const n = Number(config?.workdayHours)
   return Number.isFinite(n) && n > 0 ? n : 8
 }
 
-const resolveWorkingDays = (config) => {
+const resolveWorkingDays = config => {
   const n = Number(config?.workingDaysPerMonth)
   return Number.isFinite(n) && n > 0 ? n : 22
 }
 
-const resolveMonthDays = (config) => {
+const resolveMonthDays = config => {
   const n = Number(config?.monthDays)
   return Number.isFinite(n) && n > 0 ? n : 30
 }
 
-const normalizeRuleType = (type) =>
-  type === LEGACY_RULE_TYPES.PRORATED ? RULE_TYPES.HOURLY_PRORATED : type
+const normalizeRuleType = type => (type === LEGACY_RULE_TYPES.PRORATED ? RULE_TYPES.HOURLY_PRORATED : type)
 
-const toDayBlocks = (hours, workdayHours) =>
-  Math.floor(Math.abs(hours) / workdayHours)
+const toDayBlocks = (hours, workdayHours) => Math.floor(Math.abs(hours) / workdayHours)
 
 const resolveEffectiveDays = (workDays, absentDays, undertimeDayBlocks = 0) =>
   Math.max(
     0,
-    workDays
-      - Math.max(0, Math.floor(Number(absentDays) || 0))
-      - Math.max(0, Math.floor(Number(undertimeDayBlocks) || 0))
+    workDays -
+      Math.max(0, Math.floor(Number(absentDays) || 0)) -
+      Math.max(0, Math.floor(Number(undertimeDayBlocks) || 0)),
   )
 
 export const FULL_BONUS_DAYS_THRESHOLD = 30
 
-export const bonusProrationRatio = (effectiveDays) =>
-  effectiveDays >= FULL_BONUS_DAYS_THRESHOLD ? 1
-  : Math.min(effectiveDays, FULL_BONUS_DAYS_THRESHOLD) / FULL_BONUS_DAYS_THRESHOLD
+export const bonusProrationRatio = effectiveDays =>
+  effectiveDays >= FULL_BONUS_DAYS_THRESHOLD
+    ? 1
+    : Math.min(effectiveDays, FULL_BONUS_DAYS_THRESHOLD) / FULL_BONUS_DAYS_THRESHOLD
 
 const buildAttendanceMetrics = (attendanceData, config) => {
   const { items, absent } = normalizeAttendance(attendanceData)
@@ -186,8 +193,7 @@ const buildAttendanceMetrics = (attendanceData, config) => {
     const hours = Number(item.hours) || 0
     return hours < 0 ? sum + Math.abs(hours) : sum
   }, 0)
-  const rawOvertimeHours = items.reduce((sum, item) =>
-    sum + Math.max(0, Number(item.hours) || 0), 0)
+  const rawOvertimeHours = items.reduce((sum, item) => sum + Math.max(0, Number(item.hours) || 0), 0)
   const overtimeDayBlocks = toDayBlocks(rawOvertimeHours, workdayHours)
   const undertimeDayBlocks = toDayBlocks(rawUndertimeHours, workdayHours)
   const hourEquivalentDays = rawHours / workdayHours
@@ -206,18 +212,26 @@ const buildAttendanceMetrics = (attendanceData, config) => {
     absentDays: absent,
     monthHourEquivalentDays,
     dayEquivalent,
-    effectiveDays
+    effectiveDays,
   }
 }
 
 const RULE_CALCULATORS = {
-  [RULE_TYPES.FIXED]: (rule) => rule.value,
+  [RULE_TYPES.FIXED]: rule => rule.value,
 
   [RULE_TYPES.HOURLY_PRORATED]: (rule, _, __, ___, ____, _____, metrics) =>
     rule.value * bonusProrationRatio(metrics.effectiveDays),
 
   [LEGACY_RULE_TYPES.PRORATED]: (rule, employee, attendanceItems, hourlyRate, config, totalDaysWorked, metrics) =>
-    RULE_CALCULATORS[RULE_TYPES.HOURLY_PRORATED](rule, employee, attendanceItems, hourlyRate, config, totalDaysWorked, metrics),
+    RULE_CALCULATORS[RULE_TYPES.HOURLY_PRORATED](
+      rule,
+      employee,
+      attendanceItems,
+      hourlyRate,
+      config,
+      totalDaysWorked,
+      metrics,
+    ),
 
   [RULE_TYPES.FIXED_DAILY_PRORATED]: (rule, _, __, ___, ____, _____, metrics) =>
     rule.value * bonusProrationRatio(metrics.effectiveDays),
@@ -227,11 +241,11 @@ const RULE_CALCULATORS = {
     return fullMonthValue * bonusProrationRatio(metrics.effectiveDays)
   },
 
-  [RULE_TYPES.PERCENTAGE_MONTHLY]: (rule) => normalizePercentage(rule.value),
+  [RULE_TYPES.PERCENTAGE_MONTHLY]: rule => normalizePercentage(rule.value),
 
-  [RULE_TYPES.PERCENTAGE_BASE]: (rule) => normalizePercentage(rule.value),
+  [RULE_TYPES.PERCENTAGE_BASE]: rule => normalizePercentage(rule.value),
 
-  [RULE_TYPES.HOURLY_MULTIPLIER]: (rule, _, __, hourlyRate) => hourlyRate * rule.value
+  [RULE_TYPES.HOURLY_MULTIPLIER]: (rule, _, __, hourlyRate) => hourlyRate * rule.value,
 }
 
 export const calculateRuleValue = (rule, employee, attendanceData, config, totalDaysWorked) => {
@@ -257,10 +271,8 @@ export const calculateRuleValue = (rule, employee, attendanceData, config, total
 export const applyRules = (employee, attendanceData, rules, config) => {
   const { items } = normalizeAttendance(attendanceData)
   const workdayHours = resolveWorkdayHours(config)
-  const hourlyRate = employee.dailySalary / workdayHours
   const attendanceMetrics = buildAttendanceMetrics(attendanceData, config)
   const workDays = attendanceMetrics.workDays
-  const monthDays = attendanceMetrics.monthDays
   const expectedHours = workDays * workdayHours
   const otRate = Number(config.overtimeRate)
   const rawUt = config.undertimeRate ?? config.undertimeDeductionRate
@@ -299,25 +311,28 @@ export const applyRules = (employee, attendanceData, rules, config) => {
       return {
         rule,
         value: probationExcluded ? 0 : calculateRuleValue(rule, employee, attendanceData, config, totalDaysWorked),
-        probationExcluded
+        probationExcluded,
       }
     })
 
   // Categorize rules
-  const categorized = processedRules.reduce((acc, { rule, value, probationExcluded }) => {
-    const normalizedType = normalizeRuleType(rule.type)
-    const isPercentBase = normalizedType === RULE_TYPES.PERCENTAGE_BASE
-    const isPercentMonthly = normalizedType === RULE_TYPES.PERCENTAGE_MONTHLY
-    const entry = {
-      rule: { ...rule, type: normalizedType },
-      value,
-      probationExcluded,
-      percentage: isPercentBase || isPercentMonthly,
-      percentageType: isPercentBase ? 'base' : (isPercentMonthly ? 'monthly' : null)
-    }
-    acc[rule.category === RULE_CATEGORIES.BONUS ? 'bonuses' : 'deductions'][rule.id] = entry
-    return acc
-  }, { bonuses: {}, deductions: {} })
+  const categorized = processedRules.reduce(
+    (acc, { rule, value, probationExcluded }) => {
+      const normalizedType = normalizeRuleType(rule.type)
+      const isPercentBase = normalizedType === RULE_TYPES.PERCENTAGE_BASE
+      const isPercentMonthly = normalizedType === RULE_TYPES.PERCENTAGE_MONTHLY
+      const entry = {
+        rule: { ...rule, type: normalizedType },
+        value,
+        probationExcluded,
+        percentage: isPercentBase || isPercentMonthly,
+        percentageType: isPercentBase ? 'base' : isPercentMonthly ? 'monthly' : null,
+      }
+      acc[rule.category === RULE_CATEGORIES.BONUS ? 'bonuses' : 'deductions'][rule.id] = entry
+      return acc
+    },
+    { bonuses: {}, deductions: {} },
+  )
 
   const fixedBonusTotal = Object.values(categorized.bonuses)
     .filter(i => !i.probationExcluded && !i.percentage)
@@ -325,11 +340,17 @@ export const applyRules = (employee, attendanceData, rules, config) => {
 
   Object.values(categorized.bonuses)
     .filter(i => !i.probationExcluded && i.percentage && i.percentageType === 'base')
-    .map(i => { i.finalValue = baseSalary * i.value; return i })
+    .map(i => {
+      i.finalValue = baseSalary * i.value
+      return i
+    })
 
   Object.values(categorized.deductions)
     .filter(i => !i.probationExcluded && i.percentage && i.percentageType === 'base')
-    .map(i => { i.finalValue = baseSalary * i.value; return i })
+    .map(i => {
+      i.finalValue = baseSalary * i.value
+      return i
+    })
 
   const percentBonusTotal = Object.values(categorized.bonuses)
     .filter(i => !i.probationExcluded && i.percentage)
@@ -362,7 +383,7 @@ export const applyRules = (employee, attendanceData, rules, config) => {
     attendancePayAdjustment,
     grossSalary: baseSalary + attendancePayAdjustment + fixedBonusTotal + percentBonusTotal,
     totalHours,
-    actualDays
+    actualDays,
   }
 }
 
@@ -370,25 +391,25 @@ export const applyRules = (employee, attendanceData, rules, config) => {
 // UTILITY FUNCTIONS
 // ============================================================================
 
-export const generateRuleId = (label) => {
-  return label.toLowerCase()
+export const generateRuleId = label => {
+  return label
+    .toLowerCase()
     .replace(/[^a-z0-9]/g, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
 }
 
 const uid = () =>
-  globalThis.crypto?.randomUUID?.() ||
-  `t${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+  globalThis.crypto?.randomUUID?.() || `t${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
 
-export const ensureRuleId = (data) => {
+export const ensureRuleId = data => {
   const raw = String(data?.id || '').trim()
   const fromLabel = generateRuleId(String(data?.label || ''))
-  const base = raw.length >= 2 ? raw : (fromLabel.length >= 2 ? fromLabel : `rule_${uid()}`)
+  const base = raw.length >= 2 ? raw : fromLabel.length >= 2 ? fromLabel : `rule_${uid()}`
   return base
 }
 
-export const createRule = (data) => {
+export const createRule = data => {
   const rule = {
     id: ensureRuleId(data),
     label: data.label,
@@ -397,15 +418,14 @@ export const createRule = (data) => {
     criteria: data.criteria,
     category: data.category,
     order: data.order || 999,
-    enabled: data.enabled !== false
+    enabled: data.enabled !== false,
   }
-  
+
   return rule
 }
 
-export const sortRulesByOrder = (rules) => {
+export const sortRulesByOrder = rules => {
   return [...rules].sort((a, b) => a.order - b.order)
 }
 
-export const getNextOrder = (rules) => 
-  rules.length === 0 ? 1 : Math.max(...rules.map(r => r.order)) + 1
+export const getNextOrder = rules => (rules.length === 0 ? 1 : Math.max(...rules.map(r => r.order)) + 1)

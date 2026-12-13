@@ -1,9 +1,5 @@
 import assert from 'node:assert/strict'
-import {
-  isValidSessionName,
-  isWordSuffix,
-  resolveSessionName
-} from '../src/lib/dialog.js'
+import { isValidSessionName, isWordSuffix, resolveSessionName } from '../src/lib/dialog.js'
 
 const prefix = 'xpay-2026-07-juli'
 

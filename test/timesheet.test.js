@@ -6,27 +6,28 @@ const near = (a, b) => Math.abs(a - b) < 1e-9
 
 const employees = [
   { id: 'emp_a', name: 'مرضیه نوروزی' },
-  { id: 'emp_b', name: '  فرهاد عابدی  ' }
+  { id: 'emp_b', name: '  فرهاد عابدی  ' },
 ]
 
 const attendance = {
   '2026-11': {
     emp_a: { absent: 2, items: [{ id: 'old', label: 'aa', hours: 4 }] },
-    emp_b: { absent: 1, items: [{ id: 'keep', label: 'ezafe', hours: 3 }] }
+    emp_b: { absent: 1, items: [{ id: 'keep', label: 'ezafe', hours: 3 }] },
   },
   '2026-06': {
-    emp_a: { absent: 0, items: [{ id: 'older', label: 'past', hours: 9 }] }
-  }
+    emp_a: { absent: 0, items: [{ id: 'older', label: 'past', hours: 9 }] },
+  },
 }
 
-const apply = (sheet) => applyTimesheet({
-  sheet,
-  employees,
-  attendance,
-  period: '2026-11',
-  overLabel: 'اضافه',
-  underLabel: 'کسری'
-})
+const apply = sheet =>
+  applyTimesheet({
+    sheet,
+    employees,
+    attendance,
+    period: '2026-11',
+    overLabel: 'اضافه',
+    underLabel: 'کسری',
+  })
 
 {
   const plus = parseTotalExtra('61:22')

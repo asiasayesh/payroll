@@ -23,24 +23,24 @@ FlexiPayroll calculates monthly payroll from attendance, business rules, and emp
 
 ## Quick Start
 
-Requires Node.js 18 or newer and npm.
+Requires Node.js 20.19+ or 22.12+.
 
 ```bash
-npm ci
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open `http://localhost:5173` in your browser.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm test` | Run payroll, print, backup, and dialog tests |
-| `npm run build` | Build for deployment under `/flexipayroll/` |
-| `npm run build:offline` | Build with relative asset paths |
-| `npm run preview` | Preview the production build |
+| Command                 | Purpose                                      |
+| ----------------------- | -------------------------------------------- |
+| `npm run dev`           | Start the Vite development server            |
+| `npm test`              | Run payroll, print, backup, and dialog tests |
+| `npm run build`         | Build for deployment under `/flexipayroll/`  |
+| `npm run build:offline` | Build with relative asset paths              |
+| `npm run preview`       | Preview the production build                 |
 
 Vite writes build output to `dist/`.
 

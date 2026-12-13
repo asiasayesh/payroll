@@ -3,32 +3,32 @@
  * Clean, functional stores with minimal complexity
  */
 
-import { writable, derived } from 'svelte/store'
+import { derived, writable } from 'svelte/store'
 import { periodKey, storage } from './core.js'
-import { DEFAULT_RULES, createRule, validateRule, getNextOrder, ensureRuleId } from './rules.js'
 import {
-  DEFAULT_PAGE_LABELS,
-  DEFAULT_PRINT_LABELS,
-  DEFAULT_THEME,
-  normalizeBasicConfig,
-  normalizeRules,
-  normalizeEmployee,
-  normalizeAttendanceStore,
-  normalizeAdjustmentsStore,
-  normalizeAttendance,
-  DEFAULT_SETTINGS
-} from './persist.js'
-
-export {
   DEFAULT_PAGE_LABELS,
   DEFAULT_PRINT_LABELS,
   DEFAULT_SETTINGS,
   DEFAULT_THEME,
+  normalizeAdjustmentsStore,
+  normalizeAttendance,
+  normalizeAttendanceStore,
+  normalizeBasicConfig,
+  normalizeEmployee,
+  normalizeRules,
+} from './persist.js'
+import { createRule, DEFAULT_RULES, ensureRuleId, getNextOrder, validateRule } from './rules.js'
+
+export {
   currentLocalePeriod,
+  DEFAULT_PAGE_LABELS,
+  DEFAULT_PRINT_LABELS,
+  DEFAULT_SETTINGS,
+  DEFAULT_THEME,
   localeCalendar,
   resolveLocale,
   resolvePageLabels,
-  resolvePrintLabels
+  resolvePrintLabels,
 } from './persist.js'
 
 // ============================================================================
@@ -45,21 +45,21 @@ const KEYS = {
   ADJUSTMENTS: 'xpayroll_adjustments',
   THEME: 'xpayroll_theme',
   SETTINGS: 'xpayroll_settings',
-  WIZARD_STEP: 'xpayroll_wizard_step'
+  WIZARD_STEP: 'xpayroll_wizard_step',
 }
 
 // ============================================================================
 // DEFAULT DATA (re-exported from persist for consumers)
 // ============================================================================
 
-export const PRINT_LABEL_FIELDS = Object.keys(DEFAULT_PRINT_LABELS).map((key) => ({
+export const PRINT_LABEL_FIELDS = Object.keys(DEFAULT_PRINT_LABELS).map(key => ({
   key,
-  fallback: DEFAULT_PRINT_LABELS[key]
+  fallback: DEFAULT_PRINT_LABELS[key],
 }))
 
-export const PAGE_LABEL_FIELDS = Object.keys(DEFAULT_PAGE_LABELS).map((key) => ({
+export const PAGE_LABEL_FIELDS = Object.keys(DEFAULT_PAGE_LABELS).map(key => ({
   key,
-  fallback: DEFAULT_PAGE_LABELS[key]
+  fallback: DEFAULT_PAGE_LABELS[key],
 }))
 
 export const LOCALE_OPTIONS = [
@@ -76,7 +76,7 @@ export const LOCALE_OPTIONS = [
   { value: 'tr-TR', label: 'Turkish' },
   { value: 'ja-JP', label: 'Japanese' },
   { value: 'zh-CN', label: 'Chinese (Simplified)' },
-  { value: 'hi-IN', label: 'Hindi' }
+  { value: 'hi-IN', label: 'Hindi' },
 ]
 
 // ============================================================================
@@ -95,7 +95,7 @@ wizardStep.subscribe(value => storage.set(KEYS.WIZARD_STEP, value))
 const uniqId = (id, used) => {
   const base = String(id)
   if (!used.has(base)) return base
-  const next = (n) => `${base}_${n}`
+  const next = n => `${base}_${n}`
   const n = Array.from({ length: 999 }, (_, i) => i + 2).find(i => !used.has(next(i)))
   return n ? next(n) : `${base}_${Date.now().toString(36)}`
 }
@@ -108,9 +108,7 @@ export const basicConfig = writable(normalizeBasicConfig(storage.get(KEYS.BASIC_
 basicConfig.subscribe(value => storage.set(KEYS.BASIC_CONFIG, value))
 
 // Employees store
-export const employees = writable(
-  (storage.get(KEYS.EMPLOYEES, []) || []).map(normalizeEmployee)
-)
+export const employees = writable((storage.get(KEYS.EMPLOYEES, []) || []).map(normalizeEmployee))
 employees.subscribe(value => storage.set(KEYS.EMPLOYEES, value))
 
 // Attendance store
@@ -118,15 +116,11 @@ export const attendance = writable(storage.get(KEYS.ATTENDANCE, {}))
 attendance.subscribe(value => storage.set(KEYS.ATTENDANCE, value))
 
 // Adjustments store (signed amounts per period/employee)
-export const adjustments = writable(
-  normalizeAdjustmentsStore(storage.get(KEYS.ADJUSTMENTS, {}))
-)
+export const adjustments = writable(normalizeAdjustmentsStore(storage.get(KEYS.ADJUSTMENTS, {})))
 adjustments.subscribe(value => storage.set(KEYS.ADJUSTMENTS, normalizeAdjustmentsStore(value)))
 
 // Attendance items store (hours adjustment per employee)
-export const attendanceItems = writable(
-  normalizeAttendanceStore(storage.get(KEYS.ATTENDANCE_ITEMS, {}))
-)
+export const attendanceItems = writable(normalizeAttendanceStore(storage.get(KEYS.ATTENDANCE_ITEMS, {})))
 attendanceItems.subscribe(value => storage.set(KEYS.ATTENDANCE_ITEMS, normalizeAttendanceStore(value)))
 
 // Payroll store
@@ -155,31 +149,29 @@ export const currentPeriod = derived([], () => periodKey())
 export const toggleTheme = () => {
   theme.update(current => ({
     ...current,
-    mode: current.mode === 'dark' ? 'light' : 'dark'
+    mode: current.mode === 'dark' ? 'light' : 'dark',
   }))
 }
 
 // Employee actions
-export const addEmployee = (employee) => {
+export const addEmployee = employee => {
   employees.update(current => [...current, normalizeEmployee(employee)])
 }
 
 export const updateEmployee = (id, updates) => {
-  employees.update(current =>
-    current.map(emp => emp.id === id ? normalizeEmployee({ ...emp, ...updates }) : emp)
-  )
+  employees.update(current => current.map(emp => (emp.id === id ? normalizeEmployee({ ...emp, ...updates }) : emp)))
 }
 
-export const removeEmployee = (id) => {
-  employees.update((current) => current.filter((emp) => emp.id !== id))
-  const cleanupPeriods = (data) =>
+export const removeEmployee = id => {
+  employees.update(current => current.filter(emp => emp.id !== id))
+  const cleanupPeriods = data =>
     Object.fromEntries(
       Object.entries(data).map(([period, periodData]) => [
         period,
-        Object.fromEntries(Object.entries(periodData).filter(([empId]) => empId !== id))
-      ])
+        Object.fromEntries(Object.entries(periodData).filter(([empId]) => empId !== id)),
+      ]),
     )
-  ;[attendance, attendanceItems, adjustments, payroll].map((store) => store.update(cleanupPeriods))
+  ;[attendance, attendanceItems, adjustments, payroll].map(store => store.update(cleanupPeriods))
 }
 
 // Adjustment actions
@@ -195,29 +187,31 @@ export const addAdjustment = (period, employeeId, adjustment) => {
         {
           id: `adj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           label: String(adjustment?.label || 'Adjustment'),
-          amount
-        }
-      ]
-    }
+          amount,
+        },
+      ],
+    },
   }))
 }
 
 export const updateAdjustment = (period, employeeId, adjustmentId, updates) => {
-  const amount = updates?.amount != null ? (Number(updates.amount) || 0) : null
+  const amount = updates?.amount != null ? Number(updates.amount) || 0 : null
   adjustments.update(current => ({
     ...current,
     [period]: {
       ...current[period],
-      [employeeId]: (current[period]?.[employeeId] || []).map(adj => {
-        if (adj.id !== adjustmentId) return adj
-        return {
-          ...adj,
-          ...updates,
-          ...(amount != null ? { amount } : {}),
-          label: String(updates?.label ?? adj.label)
-        }
-      }).filter(adj => adj.amount)
-    }
+      [employeeId]: (current[period]?.[employeeId] || [])
+        .map(adj => {
+          if (adj.id !== adjustmentId) return adj
+          return {
+            ...adj,
+            ...updates,
+            ...(amount != null ? { amount } : {}),
+            label: String(updates?.label ?? adj.label),
+          }
+        })
+        .filter(adj => adj.amount),
+    },
   }))
 }
 
@@ -226,14 +220,13 @@ export const removeAdjustment = (period, employeeId, adjustmentId) => {
     ...current,
     [period]: {
       ...current[period],
-      [employeeId]: (current[period]?.[employeeId] || []).filter(adj => adj.id !== adjustmentId)
-    }
+      [employeeId]: (current[period]?.[employeeId] || []).filter(adj => adj.id !== adjustmentId),
+    },
   }))
 }
 
 // Attendance items actions
-const attendanceRecord = (period, employeeId, current) =>
-  normalizeAttendance(current[period]?.[employeeId])
+const attendanceRecord = (period, employeeId, current) => normalizeAttendance(current[period]?.[employeeId])
 
 export const addAttendanceItem = (period, employeeId, item) => {
   attendanceItems.update(current => {
@@ -244,12 +237,9 @@ export const addAttendanceItem = (period, employeeId, item) => {
         ...current[period],
         [employeeId]: {
           ...record,
-          items: [
-            ...record.items,
-            { id: `att_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`, ...item }
-          ]
-        }
-      }
+          items: [...record.items, { id: `att_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`, ...item }],
+        },
+      },
     }
   })
 }
@@ -263,11 +253,9 @@ export const updateAttendanceItem = (period, employeeId, itemId, updates) => {
         ...current[period],
         [employeeId]: {
           ...record,
-          items: record.items.map(item =>
-            item.id === itemId ? { ...item, ...updates } : item
-          )
-        }
-      }
+          items: record.items.map(item => (item.id === itemId ? { ...item, ...updates } : item)),
+        },
+      },
     }
   })
 }
@@ -281,9 +269,9 @@ export const removeAttendanceItem = (period, employeeId, itemId) => {
         ...current[period],
         [employeeId]: {
           ...record,
-          items: record.items.filter(item => item.id !== itemId)
-        }
-      }
+          items: record.items.filter(item => item.id !== itemId),
+        },
+      },
     }
   })
 }
@@ -297,21 +285,21 @@ export const setAbsentDays = (period, employeeId, absent) => {
         ...current[period],
         [employeeId]: {
           ...record,
-          absent: Math.max(0, Math.floor(Number(absent) || 0))
-        }
-      }
+          absent: Math.max(0, Math.floor(Number(absent) || 0)),
+        },
+      },
     }
   })
 }
 
 // Rules actions
-export const addRule = (ruleData) => {
+export const addRule = ruleData => {
   const rule = createRule(ruleData)
   const errors = validateRule(rule)
   if (errors) {
     throw new Error(`Invalid rule: ${Object.values(errors).join(', ')}`)
   }
-  
+
   rules.update(current => {
     const used = new Set(current.map(r => r.id))
     const id = uniqId(rule.id, used)
@@ -321,12 +309,13 @@ export const addRule = (ruleData) => {
 }
 
 export const updateRule = (id, updates) => {
-  rules.update(current => 
+  rules.update(current =>
     current.map(rule => {
       if (rule.id === id) {
-        const nextId = updates?.id && updates.id !== id
-          ? uniqId(ensureRuleId(updates), new Set(current.filter(r => r.id !== id).map(r => r.id)))
-          : rule.id
+        const nextId =
+          updates?.id && updates.id !== id
+            ? uniqId(ensureRuleId(updates), new Set(current.filter(r => r.id !== id).map(r => r.id)))
+            : rule.id
         const updatedRule = { ...rule, ...updates, id: nextId }
         const errors = validateRule(updatedRule)
         if (errors) {
@@ -335,29 +324,27 @@ export const updateRule = (id, updates) => {
         return updatedRule
       }
       return rule
-    })
+    }),
   )
 }
 
-export const removeRule = (id) => {
+export const removeRule = id => {
   rules.update(current => current.filter(rule => rule.id !== id))
 }
 
-export const toggleRule = (id) => {
-  rules.update(current => 
-    current.map(rule => 
-      rule.id === id ? { ...rule, enabled: !rule.enabled } : rule
-    )
-  )
+export const toggleRule = id => {
+  rules.update(current => current.map(rule => (rule.id === id ? { ...rule, enabled: !rule.enabled } : rule)))
 }
 
-export const reorderRules = (ruleIds) => {
+export const reorderRules = ruleIds => {
   rules.update(current => {
-    const reordered = ruleIds.map((id, index) => {
-      const rule = current.find(r => r.id === id)
-      return rule ? { ...rule, order: index + 1 } : null
-    }).filter(Boolean)
-    
+    const reordered = ruleIds
+      .map((id, index) => {
+        const rule = current.find(r => r.id === id)
+        return rule ? { ...rule, order: index + 1 } : null
+      })
+      .filter(Boolean)
+
     // Keep any rules not in the reorder list at the end
     const remaining = current.filter(rule => !ruleIds.includes(rule.id))
     return [...reordered, ...remaining]
@@ -369,6 +356,6 @@ export const resetRules = () => {
 }
 
 // Basic config actions
-export const updateBasicConfig = (updates) => {
-  basicConfig.update((current) => normalizeBasicConfig({ ...current, ...updates }))
+export const updateBasicConfig = updates => {
+  basicConfig.update(current => normalizeBasicConfig({ ...current, ...updates }))
 }

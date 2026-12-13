@@ -8,7 +8,11 @@ import { resolveProbation } from '../payroll.js'
 import { resolveLocale } from '../persist.js'
 import { resolvePrintLabels } from '../stores.js'
 
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const esc = s =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
 
 const styles = `
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -33,22 +37,25 @@ const styles = `
   @media print { body { padding: 0.5rem; } }
 `
 
-export const row = (label, value, cls = '') => `<div class="row ${cls}"><span class="value">${esc(value)}</span><span class="label">${esc(label)}</span></div>`
+export const row = (label, value, cls = '') =>
+  `<div class="row ${cls}"><span class="value">${esc(value)}</span><span class="label">${esc(label)}</span></div>`
 
-const section = (title, content) => `<div class="section"><div class="section-title">${esc(title)}</div>${content}</div>`
+const section = (title, content) =>
+  `<div class="section"><div class="section-title">${esc(title)}</div>${content}</div>`
 
 const signedFmt = (value, fmt) => `${value >= 0 ? '+' : '-'}${fmt(Math.abs(value || 0))}`
 
-const getAppliedRules = (result) => {
+const getAppliedRules = result => {
   const applied = { bonuses: [], deductions: [] }
   Object.entries(result.ruleResults || {}).map(([category, rules]) => {
     if (category !== 'bonuses' && category !== 'deductions') return null
     Object.entries(rules || {}).map(([, ruleData]) => {
       const value = ruleData.finalValue !== undefined ? ruleData.finalValue : ruleData.value
       const rule = ruleData.rule
-      const pct = rule.type === 'percentage_monthly' || rule.type === 'percentage_base'
-        ? ` (${(rule.value * 100).toFixed(1)}%)`
-        : ''
+      const pct =
+        rule.type === 'percentage_monthly' || rule.type === 'percentage_base'
+          ? ` (${(rule.value * 100).toFixed(1)}%)`
+          : ''
       applied[category].push({ label: rule.label + pct, value })
       return null
     })
@@ -59,7 +66,7 @@ const getAppliedRules = (result) => {
 
 export const getAdjustmentRows = (result, labels, fmt) =>
   (result.adjustments || [])
-    .map((item) => {
+    .map(item => {
       const amount = Number(item?.amount) || 0
       if (amount === 0) return ''
       const label = item?.label ? `${item.label}` : labels.adjustment
@@ -72,22 +79,25 @@ export const buildAdjustmentSection = (result, labels, fmt) => {
   const itemRows = getAdjustmentRows(result, labels, fmt)
   return [
     ...(itemRows.length ? itemRows : [row(labels.adjustment, '-')]),
-    row(labels.totalAdjustments, signedFmt(totalAdjustments, fmt), 'subtotal')
+    row(labels.totalAdjustments, signedFmt(totalAdjustments, fmt), 'subtotal'),
   ].join('')
 }
 
 export const buildEarningsSection = (result, labels, fmt) => {
-  const hasAttendanceHours = (result.ruleResults?.rawOvertimeHours ?? 0) > 0 || (result.ruleResults?.rawUndertimeHours ?? 0) > 0
+  const hasAttendanceHours =
+    (result.ruleResults?.rawOvertimeHours ?? 0) > 0 || (result.ruleResults?.rawUndertimeHours ?? 0) > 0
   const applied = getAppliedRules(result)
   const grossBeforeAdjustments = result.grossSalary - (result.adjustmentTotal || 0)
   return [
     row(labels.dailySalary, fmt(result.dailyRate)),
     row(labels.monthSalary, fmt(result.baseSalary)),
-    ...applied.bonuses.map(b => row(b.label, '+' + fmt(b.value))),
-    ...applied.deductions.map(d => row(d.label, '-' + fmt(d.value))),
+    ...applied.bonuses.map(b => row(b.label, `+${fmt(b.value)}`)),
+    ...applied.deductions.map(d => row(d.label, `-${fmt(d.value)}`)),
     ...(hasAttendanceHours ? [row(labels.attendance, signedFmt(result.attendanceAdjustment || 0, fmt))] : []),
-    row(labels.gross, fmt(grossBeforeAdjustments), 'subtotal heading')
-  ].filter(Boolean).join('')
+    row(labels.gross, fmt(grossBeforeAdjustments), 'subtotal heading'),
+  ]
+    .filter(Boolean)
+    .join('')
 }
 
 export const buildPrintHtml = (result, period, config = {}) => {
@@ -96,14 +106,12 @@ export const buildPrintHtml = (result, period, config = {}) => {
   const footerLabel = String(config.footerLabel ?? '').trim()
   const labels = resolvePrintLabels(config)
   const locale = resolveLocale(config.locale)
-  const fmt = (v) => formatCurrency(v, locale, 'IDR', currencySymbol)
+  const fmt = v => formatCurrency(v, locale, 'IDR', currencySymbol)
   const year = Number(config.year)
   const month = Number(config.month)
   const chosen = Number.isInteger(year) && year > 0 && Number.isInteger(month) && month >= 1 && month <= 12
-  const periodLabel = chosen
-    ? formatLocalePeriod(year, month, locale)
-    : formatLocalizedPeriod(period, locale)
-  const probationLabel = ({ a: labels.probationA, b: labels.probationB })[resolveProbation(result.employee)] ?? ''
+  const periodLabel = chosen ? formatLocalePeriod(year, month, locale) : formatLocalizedPeriod(period, locale)
+  const probationLabel = { a: labels.probationA, b: labels.probationB }[resolveProbation(result.employee)] ?? ''
   const headerLine = probationLabel
     ? `${esc(probationLabel)} - ${esc(result.employee.name)} · ${esc(periodLabel)}`
     : `${esc(result.employee.name)} · ${esc(periodLabel)}`

@@ -23,7 +23,7 @@ export const ICONS = {
   stepEmployees: 'tabler:users',
   stepAttendance: 'tabler:clock',
   stepAdjustments: 'tabler:adjustments',
-  stepReport: 'tabler:file-text'
+  stepReport: 'tabler:file-text',
 }
 
 export const getIcon = (key, fallback = 'tabler:help-circle') => ICONS[key] || fallback

@@ -3,26 +3,26 @@
  * Uses native HTML <dialog> element for better accessibility and simpler code
  */
 
-export const isWordSuffix = (value) =>
-  /^[\p{L}\p{N}_-]*$/u.test(String(value ?? ""))
+export const isWordSuffix = value => /^[\p{L}\p{N}_-]*$/u.test(String(value ?? ''))
 
 export const resolveSessionName = (value, prefix) => {
-  const trimmed = String(value ?? "").trim().replace(/-+$/, "")
+  const trimmed = String(value ?? '')
+    .trim()
+    .replace(/-+$/, '')
   if (!trimmed) return prefix || null
   return isWordSuffix(trimmed) ? trimmed : null
 }
 
-export const isValidSessionName = (value, prefix) =>
-  !!resolveSessionName(value, prefix)
+export const isValidSessionName = (value, prefix) => !!resolveSessionName(value, prefix)
 
 export async function filenamePromptDialog(
-  defaultValue = "",
-  prefix = "",
-  message = "File name (letters, numbers, dash, underscore)",
-  title = "Save session",
+  defaultValue = '',
+  prefix = '',
+  message = 'File name (letters, numbers, dash, underscore)',
+  title = 'Save session',
 ) {
-  return new Promise((resolve) => {
-    const dialog = document.createElement("dialog")
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog')
     dialog.innerHTML = `
       <div class="dialog-content">
         <div class="dialog-header">
@@ -51,56 +51,50 @@ export async function filenamePromptDialog(
       background: var(--bg);
     `
 
-    dialog.querySelector(".dialog-content")?.setAttribute(
-      "style",
-      `padding: 2rem; border-radius: 1rem;`,
-    )
-    dialog.querySelector(".dialog-header h3")?.setAttribute(
-      "style",
-      `margin: 0 0 1rem 0; font-size: 1.25rem; font-weight: 600; color: var(--primary, #3b82f6);`,
-    )
-    dialog.querySelector(".dialog-body p")?.setAttribute(
-      "style",
-      `margin: 0 0 1rem 0; line-height: 1.6; color: var(--fg, #1f2937);`,
-    )
+    dialog.querySelector('.dialog-content')?.setAttribute('style', `padding: 2rem; border-radius: 1rem;`)
+    dialog
+      .querySelector('.dialog-header h3')
+      ?.setAttribute(
+        'style',
+        `margin: 0 0 1rem 0; font-size: 1.25rem; font-weight: 600; color: var(--primary, #3b82f6);`,
+      )
+    dialog
+      .querySelector('.dialog-body p')
+      ?.setAttribute('style', `margin: 0 0 1rem 0; line-height: 1.6; color: var(--fg, #1f2937);`)
 
-    const input = dialog.querySelector("input")
+    const input = dialog.querySelector('input')
     input?.setAttribute(
-      "style",
+      'style',
       `width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; border-radius: 0.5rem; border: 2px solid var(--border-muted, #d1d5db); font-size: 1rem; color: var(--fg, #1f2937); background: var(--bg, #fff);`,
     )
 
-    const error = dialog.querySelector(".dialog-error")
-    error?.setAttribute(
-      "style",
-      `margin: 0.75rem 0 0 0; color: #dc2626; font-size: 0.875rem;`,
-    )
+    const error = dialog.querySelector('.dialog-error')
+    error?.setAttribute('style', `margin: 0.75rem 0 0 0; color: #dc2626; font-size: 0.875rem;`)
 
-    dialog.querySelector(".dialog-actions")?.setAttribute(
-      "style",
-      `display: flex; gap: 0.75rem; justify-content: flex-end;`,
-    )
+    dialog
+      .querySelector('.dialog-actions')
+      ?.setAttribute('style', `display: flex; gap: 0.75rem; justify-content: flex-end;`)
 
-    dialog.querySelectorAll("button").forEach((button) => {
+    dialog.querySelectorAll('button').forEach(button => {
       button.setAttribute(
-        "style",
+        'style',
         `padding: 0.5rem 1rem; border-radius: 0.5rem; border: 2px solid; cursor: pointer; font-weight: 500; transition: all 0.2s ease;`,
       )
     })
 
     const cancelBtn = dialog.querySelector('[data-action="cancel"]')
     cancelBtn?.setAttribute(
-      "style",
-      `${cancelBtn?.getAttribute("style") ?? ""}; background: white; border-color: black; color: black;`,
+      'style',
+      `${cancelBtn?.getAttribute('style') ?? ''}; background: white; border-color: black; color: black;`,
     )
 
     const confirmBtn = dialog.querySelector('[data-action="confirm"]')
     confirmBtn?.setAttribute(
-      "style",
-      `${confirmBtn?.getAttribute("style") ?? ""}; background: black; border-color: black; color: white;`,
+      'style',
+      `${confirmBtn?.getAttribute('style') ?? ''}; background: black; border-color: black; color: white;`,
     )
 
-    const style = document.createElement("style")
+    const style = document.createElement('style')
     style.textContent = `
       dialog::backdrop {
         background: rgba(0, 0, 0, 0.7);
@@ -116,7 +110,7 @@ export async function filenamePromptDialog(
       dialog.parentNode?.removeChild(dialog)
     }
 
-    const finish = (value) => {
+    const finish = value => {
       if (settled) return
       settled = true
       dialog.close()
@@ -124,27 +118,27 @@ export async function filenamePromptDialog(
       resolve(value)
     }
 
-    const showError = (text) => {
+    const showError = text => {
       if (!error) return
       error.textContent = text
-      error.removeAttribute("hidden")
+      error.removeAttribute('hidden')
     }
 
     const submit = () => {
       const filename = resolveSessionName(input?.value, prefix)
       if (!filename) {
-        return showError("Use letters, numbers, dash, or underscore only")
+        return showError('Use letters, numbers, dash, or underscore only')
       }
       finish(filename)
     }
 
-    cancelBtn?.addEventListener("click", () => finish(null))
-    confirmBtn?.addEventListener("click", submit)
-    input?.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") submit()
+    cancelBtn?.addEventListener('click', () => finish(null))
+    confirmBtn?.addEventListener('click', submit)
+    input?.addEventListener('keydown', event => {
+      if (event.key === 'Enter') submit()
     })
 
-    dialog.addEventListener("close", () => finish(null))
+    dialog.addEventListener('close', () => finish(null))
 
     if (input) input.value = defaultValue
     document.body.appendChild(dialog)
@@ -154,9 +148,9 @@ export async function filenamePromptDialog(
   })
 }
 
-export async function confirmDialog(message, title = "Confirm") {
-  return new Promise((resolve) => {
-    const dialog = document.createElement("dialog")
+export async function confirmDialog(message, title = 'Confirm') {
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog')
     dialog.innerHTML = `
       <div class="dialog-content">
         <div class="dialog-header">
@@ -183,43 +177,40 @@ export async function confirmDialog(message, title = "Confirm") {
       background: var(--bg);
     `
 
-    dialog.querySelector(".dialog-content")?.setAttribute(
-      "style",
-      `padding: 2rem; border-radius: 1rem;`,
-    )
-    dialog.querySelector(".dialog-header h3")?.setAttribute(
-      "style",
-      `margin: 0 0 1rem 0; font-size: 1.25rem; font-weight: 600; color: var(--primary, #3b82f6);`,
-    )
-    dialog.querySelector(".dialog-body p")?.setAttribute(
-      "style",
-      `margin: 0 0 2rem 0; line-height: 1.6; color: var(--fg, #1f2937);`,
-    )
-    dialog.querySelector(".dialog-actions")?.setAttribute(
-      "style",
-      `display: flex; gap: 0.75rem; justify-content: flex-end;`,
-    )
+    dialog.querySelector('.dialog-content')?.setAttribute('style', `padding: 2rem; border-radius: 1rem;`)
+    dialog
+      .querySelector('.dialog-header h3')
+      ?.setAttribute(
+        'style',
+        `margin: 0 0 1rem 0; font-size: 1.25rem; font-weight: 600; color: var(--primary, #3b82f6);`,
+      )
+    dialog
+      .querySelector('.dialog-body p')
+      ?.setAttribute('style', `margin: 0 0 2rem 0; line-height: 1.6; color: var(--fg, #1f2937);`)
+    dialog
+      .querySelector('.dialog-actions')
+      ?.setAttribute('style', `display: flex; gap: 0.75rem; justify-content: flex-end;`)
 
-    dialog.querySelectorAll("button").forEach((button) => {
+    dialog.querySelectorAll('button').forEach(button => {
       button.setAttribute(
-        "style",
+        'style',
         `padding: 0.5rem 1rem; border-radius: 0.5rem; border: 2px solid; cursor: pointer; font-weight: 500; transition: all 0.2s ease;`,
       )
     })
 
     const cancelBtn = dialog.querySelector('[data-action="cancel"]')
     cancelBtn?.setAttribute(
-      "style",
-      `${cancelBtn?.getAttribute("style") ?? ""}; background: white; border-color: black; color: black;`,
+      'style',
+      `${cancelBtn?.getAttribute('style') ?? ''}; background: white; border-color: black; color: black;`,
     )
 
     const confirmBtn = dialog.querySelector('[data-action="confirm"]')
     confirmBtn?.setAttribute(
-      "style",
-      `${confirmBtn?.getAttribute("style") ?? ""}; background: black; border-color: black; color: white;`,
+      'style',
+      `${confirmBtn?.getAttribute('style') ?? ''}; background: black; border-color: black; color: white;`,
     )
 
-    const style = document.createElement("style")
+    const style = document.createElement('style')
     style.textContent = `
       dialog::backdrop {
         background: rgba(0, 0, 0, 0.7);
@@ -235,7 +226,7 @@ export async function confirmDialog(message, title = "Confirm") {
       dialog.parentNode?.removeChild(dialog)
     }
 
-    const finish = (confirmed) => {
+    const finish = confirmed => {
       if (settled) return
       settled = true
       dialog.close()
@@ -243,9 +234,9 @@ export async function confirmDialog(message, title = "Confirm") {
       resolve(confirmed)
     }
 
-    cancelBtn?.addEventListener("click", () => finish(false))
-    confirmBtn?.addEventListener("click", () => finish(true))
-    dialog.addEventListener("close", () => finish(false))
+    cancelBtn?.addEventListener('click', () => finish(false))
+    confirmBtn?.addEventListener('click', () => finish(true))
+    dialog.addEventListener('close', () => finish(false))
 
     document.body.appendChild(dialog)
     dialog.showModal()

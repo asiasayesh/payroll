@@ -4,28 +4,32 @@
   "private": true,
   "version": "8.4.0",
   "type": "module",
+  "packageManager": "pnpm@12.28.0",
   "license": "AGPL-3.0",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "build:offline": "BASE=./ vite build",
     "preview": "vite preview",
+    "check": "biome check",
+    "fix": "biome check --write",
     "test": "node test/payroll.test.js && node test/print.test.js && node test/backup.test.js && node test/dialog.test.js && node test/timesheet.test.js",
     "serve": "npm run build:offline && npx serve dist -l 3000",
     "serve:pages": "npm run build && rm -rf .tmp-serve && mkdir -p .tmp-serve/flexipayroll && cp -r dist/* .tmp-serve/flexipayroll/ && npx serve .tmp-serve -l 3000"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^5.0.0",
-    "sass": "^1.89.2",
-    "svelte": "^5.56.8",
-    "vite": "^6.0.0"
+    "@biomejs/biome": "2.6.11",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "sass": "^1.109.0",
+    "svelte": "^5.61.0",
+    "vite": "^8.4.2"
   },
   "dependencies": {
-    "@fontsource/baloo-2": "^5.2.6",
-    "@fontsource/bungee": "^5.2.6",
-    "@fontsource/jetbrains-mono": "^5.2.8",
-    "@iconify-json/tabler": "^1.2.23",
-    "@iconify/svelte": "^5.0.0",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/bungee": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@iconify-json/tabler": "^1.2.50",
+    "@iconify/svelte": "^5.2.5",
     "bit-grid-component": "^0.3.0",
     "platform-compat-screen": "^0.0.1"
   }

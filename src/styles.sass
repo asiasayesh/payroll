@@ -356,6 +356,18 @@ body
 .card
   --card-bg: color-mix(in oklab, var(--surface) 97%, var(--card-shade))
 
+@mixin card-hit
+  position: absolute
+  inset: 0
+  z-index: 0
+  border: 0
+  margin: 0
+  padding: 0
+  background: transparent
+  color: inherit
+  font: inherit
+  cursor: pointer
+
 @mixin card-interactive($gap: 0.75rem)
   @extend %card-base
   display: flex

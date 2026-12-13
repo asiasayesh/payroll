@@ -1,78 +1,101 @@
 <script>
-  import Payroll from './components/Payroll.svelte'
-  import ToastContainer from './components/ToastContainer.svelte'
-  import Icon from '@iconify/svelte/dist/OfflineIcon.svelte'
-  import { ICONS } from './lib/icons.js'
-  import { theme, toggleTheme } from './stores.js'
-  import { periodKey, storage, defaultSessionBasename } from './core.js'
-  import { normalizeBasicConfig } from './persist.js'
-  import { applyTimesheet } from './timesheet.js'
-  import { filenamePromptDialog } from './lib/dialog.js'
-  import { toasts } from './lib/toast.js'
-  import pkg from '../package.json'
+import Icon from '@iconify/svelte/dist/OfflineIcon.svelte'
+import pkg from '../package.json'
+import Payroll from './components/Payroll.svelte'
+import ToastContainer from './components/ToastContainer.svelte'
+import { defaultSessionBasename, periodKey, storage } from './core.js'
+import { filenamePromptDialog } from './lib/dialog.js'
+import { ICONS } from './lib/icons.js'
+import { toasts } from './lib/toast.js'
+import { normalizeBasicConfig } from './persist.js'
+import { theme, toggleTheme } from './stores.js'
+import { applyTimesheet } from './timesheet.js'
 
-  let fileInput = $state()
-  let timesheetInput = $state()
+let fileInput = $state()
+let timesheetInput = $state()
 
-  // Apply theme to document on mount and changes
-  $effect(() => {
-    const isDark = $theme.mode === 'dark'
-    document.documentElement.classList.toggle('dark', isDark)
+// Apply theme to document on mount and changes
+$effect(() => {
+  const isDark = $theme.mode === 'dark'
+  document.documentElement.classList.toggle('dark', isDark)
+})
+
+const handleLoad = async e => {
+  const file = e.target.files?.[0]
+  const result = await storage.loadSessionFile(file)
+  if (result?.ok) {
+    toasts.success('Session restored')
+    return
+  }
+  toasts.error(result?.error || 'Invalid or incompatible backup file')
+  e.target.value = ''
+}
+const handleTimesheet = async e => {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  const sheet = file
+    ? await file
+        .text()
+        .then(JSON.parse)
+        .catch(() => null)
+    : null
+  const config = normalizeBasicConfig(storage.get('xpayroll_basic_config', {}))
+  const result = applyTimesheet({
+    sheet,
+    employees: storage.get('xpayroll_employees', []),
+    attendance: storage.get('xpayroll_attendance_items', {}),
+    period: periodKey(),
+    overLabel: config.overLabel,
+    underLabel: config.underLabel,
   })
-
-  const handleLoad = async (e) => {
-    const file = e.target.files?.[0]
-    const result = await storage.loadSessionFile(file)
-    if (result?.ok) {
-      toasts.success('Session restored')
-      return
-    }
-    toasts.error(result?.error || 'Invalid or incompatible backup file')
-    e.target.value = ''
-  }
-  const handleTimesheet = async (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    const sheet = file ? await file.text().then(JSON.parse).catch(() => null) : null
-    const config = normalizeBasicConfig(storage.get('xpayroll_basic_config', {}))
-    const result = applyTimesheet({
-      sheet,
-      employees: storage.get('xpayroll_employees', []),
-      attendance: storage.get('xpayroll_attendance_items', {}),
-      period: periodKey(),
-      overLabel: config.overLabel,
-      underLabel: config.underLabel
-    })
-    if (!result.ok) return toasts.error(result.error)
-    if (!result.matched) return toasts.error('No employee matched')
-    storage.set('xpayroll_attendance_items', result.attendance)
-    location.reload()
-  }
-  const handleSave = async () => {
-    const locale = storage.get('xpayroll_basic_config', {})?.locale
-    const prefix = defaultSessionBasename(locale)
-    const filename = await filenamePromptDialog(`${prefix}-`, prefix)
-    if (!filename) return
-    storage.downloadSession(filename)
-  }
+  if (!result.ok) return toasts.error(result.error)
+  if (!result.matched) return toasts.error('No employee matched')
+  storage.set('xpayroll_attendance_items', result.attendance)
+  location.reload()
+}
+const handleSave = async () => {
+  const locale = storage.get('xpayroll_basic_config', {})?.locale
+  const prefix = defaultSessionBasename(locale)
+  const filename = await filenamePromptDialog(`${prefix}-`, prefix)
+  if (!filename) return
+  storage.downloadSession(filename)
+}
 </script>
 
 <div class="toolbar">
-  <button class="toolbar-btn" onclick={handleSave} aria-label="Save session" title="Save session">
+  <button type="button" class="toolbar-btn" onclick={handleSave} aria-label="Save session" title="Save session">
     <Icon icon={ICONS.save} width="1.5rem" height="1.5rem" />
   </button>
-  <button class="toolbar-btn" onclick={() => fileInput.click()} aria-label="Load session" title="Load session">
+  <button
+    type="button"
+    class="toolbar-btn"
+    onclick={() => fileInput.click()}
+    aria-label="Load session"
+    title="Load session"
+  >
     <Icon icon={ICONS.folderOpen} width="1.5rem" height="1.5rem" />
   </button>
-  <button class="toolbar-btn" onclick={() => timesheetInput.click()} aria-label="Import timesheet" title="Import timesheet">
+  <button
+    type="button"
+    class="toolbar-btn"
+    onclick={() => timesheetInput.click()}
+    aria-label="Import timesheet"
+    title="Import timesheet"
+  >
     <Icon icon={ICONS.timesheet} width="1.5rem" height="1.5rem" />
   </button>
-  <button class="toolbar-btn" onclick={toggleTheme} aria-label="Toggle color scheme" title="Toggle color scheme">
+  <button
+    type="button"
+    class="toolbar-btn"
+    onclick={toggleTheme}
+    aria-label="Toggle color scheme"
+    title="Toggle color scheme"
+  >
     <Icon icon={$theme.mode === 'dark' ? ICONS.themeLight : ICONS.themeDark} width="1.5rem" height="1.5rem" />
   </button>
 </div>
-<input type="file" accept=".json,.zip,.ziip,.txt" bind:this={fileInput} onchange={handleLoad} hidden />
-<input type="file" accept=".json" bind:this={timesheetInput} onchange={handleTimesheet} hidden />
+<input type="file" accept=".json,.zip,.ziip,.txt" bind:this={fileInput} onchange={handleLoad} hidden>
+<input type="file" accept=".json" bind:this={timesheetInput} onchange={handleTimesheet} hidden>
 
 <main class="app-content">
   <Payroll />
@@ -82,100 +105,100 @@
 <small class="version" aria-hidden="true">v{pkg.version}</small>
 
 <style lang="sass">
-  @use "./styles.sass" as *
+@use "./styles.sass" as *
 
-  :global(body::before)
-    content: ''
-    position: fixed
-    top: 0
-    left: 0
-    width: 100vw
-    height: 100vh
-    background-image: url('/bg-animated.svg')
-    background-size: cover
-    background-position: center
-    background-repeat: no-repeat
-    background-attachment: fixed
-    z-index: -1
-    filter: $bg-filter-light
-    @extend %transition
+:global(body::before)
+  content: ''
+  position: fixed
+  top: 0
+  left: 0
+  width: 100vw
+  height: 100vh
+  background-image: url('/bg-animated.svg')
+  background-size: cover
+  background-position: center
+  background-repeat: no-repeat
+  background-attachment: fixed
+  z-index: -1
+  filter: $bg-filter-light
+  @extend %transition
 
-  :global(html.dark body::before)
-    filter: $bg-filter-dark
+:global(html.dark body::before)
+  filter: $bg-filter-dark
 
-  main
-    background: var(--bg)
+main
+  background: var(--bg)
 
-  .app-content
-    overflow: hidden
-    padding: 0
-    margin: 0.5rem 1rem
-    background: var(--bg)
-    height: calc(100dvh - 1rem)
-    box-sizing: border-box
-    border-radius: 1rem
-    position: relative
-    z-index: 1
+.app-content
+  overflow: hidden
+  padding: 0
+  margin: 0.5rem 1rem
+  background: var(--bg)
+  height: calc(100dvh - 1rem)
+  box-sizing: border-box
+  border-radius: 1rem
+  position: relative
+  z-index: 1
 
+.toolbar
+  position: fixed
+  top: 0.5rem
+  right: 40%
+  display: flex
+  z-index: 1000
+  background: var(--surface)
+  border: 2px solid var(--border-muted)
+  border-radius: 0.75rem
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15)
+
+.toolbar-btn
+  width: 2.75rem
+  height: 2.75rem
+  border-radius: 50%
+  cursor: pointer
+  @extend %transition
+  @extend %grid
+  place-items: center
+  background: transparent
+  border: none
+
+  &:hover
+    background: var(--surface-medium)
+    border-radius: 20%
+
+  :global(svg)
+    color: var(--primary)
+
+.version
+  position: fixed
+  bottom: 0.6rem
+  left: 0.8rem
+  z-index: 10
+  font-family: 'JetBrains Mono', monospace
+  font-size: 0.75rem
+  color: var(--fg-muted)
+  opacity: 0.4
+  pointer-events: none
+  user-select: none
+
+  @media print
+    display: none
+
+@media (max-width: $mobile)
   .toolbar
-    position: fixed
     top: 0.5rem
-    right: 40%
-    display: flex
-    z-index: 1000
-    background: var(--surface)
-    border: 2px solid var(--border-muted)
-    border-radius: 0.75rem
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15)
+    right: 0.5rem
 
   .toolbar-btn
     width: 2.75rem
     height: 2.75rem
-    border-radius: 50%
-    cursor: pointer
-    @extend %transition
-    @extend %grid
-    place-items: center
-    background: transparent
-    border: none
 
-    &:hover
-      background: var(--surface-medium)
-      border-radius: 20%
-
-    :global(svg)
-      color: var(--primary)
+  .app-content
+    padding: 0.75rem
+    margin: 0 0.5rem
+    height: 100dvh
 
   .version
-    position: fixed
-    bottom: 0.6rem
-    left: 0.8rem
-    z-index: 10
-    font-family: 'JetBrains Mono', monospace
-    font-size: 0.75rem
-    color: var(--fg-muted)
-    opacity: 0.4
-    pointer-events: none
-    user-select: none
-
-    @media print
-      display: none
-
-  @media (max-width: $mobile)
-    .toolbar
-      top: 0.5rem
-      right: 0.5rem
-
-    .toolbar-btn
-      width: 2.75rem
-      height: 2.75rem
-
-    .app-content
-      padding: 0.75rem
-      margin: 0 0.5rem
-      height: 100dvh
-
-    .version
-      left: 0.5rem
+    left: 0.5rem
 
 </style>

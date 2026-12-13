@@ -1,32 +1,37 @@
-import { defineConfig } from 'vite'
+import { resolve } from 'node:path'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
-import { resolve } from 'path'
+import { defineConfig } from 'vite'
 
 const base = process.env.BASE || '/flexipayroll/'
+const root = import.meta.dirname
 
 export default defineConfig({
   base,
   server: { host: true },
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      '@lib': resolve(__dirname, 'src/lib'),
-      '@components': resolve(__dirname, 'src/components'),
-      '@styles': resolve(__dirname, 'src/styles.sass')
-    }
+      '@': resolve(root, 'src'),
+      '@lib': resolve(root, 'src/lib'),
+      '@components': resolve(root, 'src/components'),
+      '@styles': resolve(root, 'src/styles.sass'),
+    },
   },
   css: {
     preprocessorOptions: {
+      sass: {
+        silenceDeprecations: ['if-function'],
+      },
       scss: {
-        includePaths: ['node_modules']
-      }
-    }
+        includePaths: ['node_modules'],
+      },
+    },
   },
   plugins: [
     svelte({
       compilerOptions: {
-        runes: true
-      }
-    })
-  ]
+        runes: true,
+        warningFilter: warning => warning.code !== 'css_unused_selector',
+      },
+    }),
+  ],
 })
