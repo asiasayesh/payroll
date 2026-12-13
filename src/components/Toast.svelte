@@ -53,7 +53,7 @@ const getIcon = () => {
 
 .toast
   position: fixed
-  top: 1rem
+  bottom: 1rem
   right: 1rem
   z-index: 2000
   padding: 1rem 1.5rem
@@ -64,7 +64,7 @@ const getIcon = () => {
   box-shadow: 0 8px 32px var(--surface-medium)
   @extend %flex
   gap: 0.75rem
-  font-weight: 500
+  font-weight: 700
   transform: translateX(100%)
   opacity: 0
 
@@ -76,8 +76,8 @@ const getIcon = () => {
     right: 0.5rem
     left: 0.5rem
     max-width: none
-    transform: translateY(-100%)
-    top: 0.5rem
+    transform: translateY(100%)
+    bottom: 0.5rem
 
     &.show
       transform: translateY(0)

@@ -380,7 +380,7 @@ const getCalculationBreakdown = result => {
       align-items: center
       gap: 0.4rem
       font-size: 0.9rem
-      font-weight: 500
+      font-weight: 700
       color: var(--fg-muted)
       
   .amount
@@ -595,7 +595,7 @@ const getCalculationBreakdown = result => {
       
       span:first-child
         color: var(--fg)
-        font-weight: 500
+        font-weight: 700
         
       span:last-child
         font-family: 'JetBrains Mono', monospace

@@ -127,7 +127,7 @@ const formatHours = hours => {
     <div class="attendance-header">
       <div class="attendance-summary">
         <span>{employees.length} employees</span>
-        <span>Hours deviation (negative = missed)</span>
+        <span>Over adds hours, Under subtracts</span>
       </div>
     </div>
 

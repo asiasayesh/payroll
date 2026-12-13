@@ -125,7 +125,7 @@ const submitAdjustment = employeeId =>
     <div class="adjustments-header">
       <div class="adjustments-summary">
         <span>{employees.length} employees</span>
-        <span>Positive = bonus, negative = deduction</span>
+        <span>Bonus adds, Deduct subtracts</span>
       </div>
     </div>
 

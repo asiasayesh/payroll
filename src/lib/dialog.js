@@ -78,7 +78,7 @@ export async function filenamePromptDialog(
     dialog.querySelectorAll('button').forEach(button => {
       button.setAttribute(
         'style',
-        `padding: 0.5rem 1rem; border-radius: 0.5rem; border: 2px solid; cursor: pointer; font-weight: 500; transition: all 0.2s ease;`,
+        `padding: 0.5rem 1rem; border-radius: 0.5rem; border: 2px solid; cursor: pointer; font-weight: 700; transition: all 0.2s ease;`,
       )
     })
 
@@ -194,7 +194,7 @@ export async function confirmDialog(message, title = 'Confirm') {
     dialog.querySelectorAll('button').forEach(button => {
       button.setAttribute(
         'style',
-        `padding: 0.5rem 1rem; border-radius: 0.5rem; border: 2px solid; cursor: pointer; font-weight: 500; transition: all 0.2s ease;`,
+        `padding: 0.5rem 1rem; border-radius: 0.5rem; border: 2px solid; cursor: pointer; font-weight: 700; transition: all 0.2s ease;`,
       )
     })
 

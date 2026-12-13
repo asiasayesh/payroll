@@ -110,8 +110,8 @@ $light-bg: hsl(220 12% 96% / 95%)
   --grid-hover-bg: var(--secondary)
   --grid-selection-bg: var(--primary)
   --grid-selection-active-bg: var(--primary)
-  --grid-cell-size: 28px
-  --grid-header-width: 80px
+  --grid-cell-size: 1.75rem
+  --grid-header-width: 5rem
   --grid-cell-spacing: 4px
   --grid-cell-radius: 8px
   --grid-radius: 12px
@@ -140,6 +140,7 @@ svg.iconify
   background: none
   font-family: inherit
   font-size: inherit
+  font-weight: inherit
   color: inherit
   padding: 0
   margin: 0
@@ -193,6 +194,9 @@ img
   border: none
   vertical-align: middle
 
+html
+  font-size: 112.5%
+
 html, body
   overflow: hidden
   max-width: 100vw
@@ -203,6 +207,7 @@ html, body
 
 body
   font-family: 'Baloo 2', sans-serif
+  font-weight: 700
   line-height: 1.4
   background: var(--based)
   color: var(--fg)
@@ -261,7 +266,7 @@ body
   padding: 0.5rem 0.75rem
   border-radius: var(--radius)
   font-size: $font
-  font-weight: 500
+  font-weight: 700
   cursor: pointer
   @extend %transition
   min-height: $min-height
@@ -517,3 +522,9 @@ $margin-utils: (mb: bottom, mt: top)
 *
   scrollbar-width: thin
   scrollbar-color: var(--border) var(--bg-muted)
+
+@media print
+  html
+    font-size: 100%
+  body
+    font-weight: 400

@@ -1,8 +1,10 @@
 import '@fontsource/baloo-2'
+import '@fontsource/baloo-2/700.css'
 import '@fontsource/bungee'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import '@fontsource/jetbrains-mono/600.css'
+import '@fontsource/jetbrains-mono/700.css'
 import '@styles'
 
 import { addCollection } from '@iconify/svelte/dist/offline-functions.js'
