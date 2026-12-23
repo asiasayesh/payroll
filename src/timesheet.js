@@ -1,16 +1,16 @@
+import { num, toAscii } from './digits.js'
+
 const TOTAL = /^(-)?(\d+):(\d{1,2})$/
 
 export const parseTotalExtra = raw => {
-  const match = String(raw ?? '')
-    .trim()
-    .match(TOTAL)
+  const match = toAscii(raw).trim().match(TOTAL)
   const minutes = Number(match?.[3])
   const magnitude = Number(match?.[2]) + minutes / 60
   return match && minutes <= 60 ? { hours: match[1] ? -magnitude : magnitude } : null
 }
 
 const rowFor = (prev, item) => ({
-  absent: Math.max(0, Math.floor(Number(prev?.absent) || 0)),
+  absent: Math.max(0, Math.floor(num(prev?.absent) || 0)),
   items: item ? [item] : [],
 })
 

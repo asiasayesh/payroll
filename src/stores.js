@@ -5,6 +5,7 @@
 
 import { derived, writable } from 'svelte/store'
 import { periodKey, storage } from './core.js'
+import { num } from './digits.js'
 import {
   DEFAULT_PAGE_LABELS,
   DEFAULT_PRINT_LABELS,
@@ -176,7 +177,7 @@ export const removeEmployee = id => {
 
 // Adjustment actions
 export const addAdjustment = (period, employeeId, adjustment) => {
-  const amount = Number(adjustment?.amount) || 0
+  const amount = num(adjustment?.amount) || 0
   if (!amount) return
   adjustments.update(current => ({
     ...current,
@@ -195,7 +196,7 @@ export const addAdjustment = (period, employeeId, adjustment) => {
 }
 
 export const updateAdjustment = (period, employeeId, adjustmentId, updates) => {
-  const amount = updates?.amount != null ? Number(updates.amount) || 0 : null
+  const amount = updates?.amount != null ? num(updates.amount) || 0 : null
   adjustments.update(current => ({
     ...current,
     [period]: {
@@ -285,7 +286,7 @@ export const setAbsentDays = (period, employeeId, absent) => {
         ...current[period],
         [employeeId]: {
           ...record,
-          absent: Math.max(0, Math.floor(Number(absent) || 0)),
+          absent: Math.max(0, Math.floor(num(absent) || 0)),
         },
       },
     }

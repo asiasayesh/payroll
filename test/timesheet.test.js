@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { num, toAscii } from '../src/digits.js'
 import { normalizeBasicConfig } from '../src/persist.js'
 import { applyTimesheet, parseTotalExtra } from '../src/timesheet.js'
 
@@ -38,6 +39,16 @@ const apply = sheet =>
   assert.equal(parseTotalExtra('120:00').hours, 120)
   assert.equal(parseTotalExtra('61:61'), null)
   assert.equal(parseTotalExtra('nope'), null)
+  assert.ok(near(parseTotalExtra('۶۱:۲۲').hours, 61 + 22 / 60))
+  assert.ok(near(parseTotalExtra('-٨:١٥').hours, -(8 + 15 / 60)))
+  assert.equal(toAscii('۰۱۲۳۴۵۶۷۸۹'), '0123456789')
+  assert.equal(toAscii('٠١٢٣٤٥٦٧٨٩'), '0123456789')
+  assert.equal(toAscii('۸٫۵'), '8.5')
+  assert.equal(toAscii('۱٬۲۰۰'), '1200')
+  assert.equal(num('۱۲'), 12)
+  assert.equal(num(12), 12)
+  assert.ok(Number.isNaN(num(undefined)))
+  assert.equal(num(null), 0)
 }
 
 {

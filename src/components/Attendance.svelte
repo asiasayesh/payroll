@@ -1,6 +1,7 @@
 <script>
 import Icon from '@iconify/svelte/dist/OfflineIcon.svelte'
 import { normalizeAttendance } from '../core.js'
+import { asciiValue, num, toAscii } from '../digits.js'
 import { confirmDialog } from '../lib/dialog.js'
 import { ICONS } from '../lib/icons.js'
 import { toasts } from '../lib/toast.js'
@@ -27,7 +28,7 @@ const initForms = () =>
 
 // Convert hour+minute+sign to decimal hours
 const toDecimalHours = (h, m, isUnder) => {
-  const decimal = (parseInt(h, 10) || 0) + (parseInt(m, 10) || 0) / 60
+  const decimal = (parseInt(toAscii(h), 10) || 0) + (parseInt(toAscii(m), 10) || 0) / 60
   return isUnder ? -decimal : decimal
 }
 
@@ -41,8 +42,8 @@ const fromDecimalHours = decimal => {
 }
 
 // Clamp inputs
-const clampHour = v => Math.max(0, Math.min(99, parseInt(v, 10) || 0))
-const clampMinute = v => Math.max(0, Math.min(60, parseInt(v, 10) || 0))
+const clampHour = v => Math.max(0, Math.min(99, parseInt(toAscii(v), 10) || 0))
+const clampMinute = v => Math.max(0, Math.min(60, parseInt(toAscii(v), 10) || 0))
 
 const recordFor = employeeId => normalizeAttendance($attendanceItems?.[period]?.[employeeId])
 const itemsFor = employeeId => recordFor(employeeId).items
@@ -53,7 +54,7 @@ $effect(() => {
 })
 
 const handleAbsentChange = (employeeId, value) => {
-  const absent = Math.max(0, Math.floor(Number(value) || 0))
+  const absent = Math.max(0, Math.floor(num(value) || 0))
   setAbsentDays(period, employeeId, absent)
 }
 
@@ -61,8 +62,8 @@ const handleAdd = employeeId => {
   const form = forms[employeeId]
   if (!form.label) return toasts.error('Label required')
 
-  const h = parseInt(form.hours, 10) || 0
-  const m = parseInt(form.minutes, 10) || 0
+  const h = parseInt(toAscii(form.hours), 10) || 0
+  const m = parseInt(toAscii(form.minutes), 10) || 0
   if (h === 0 && m === 0) return toasts.error('Duration required')
 
   const hours = toDecimalHours(clampHour(form.hours), clampMinute(form.minutes), form.isUnder)
@@ -83,8 +84,8 @@ const handleUpdate = employeeId => {
 
   if (!form.label) return toasts.error('Label required')
 
-  const h = parseInt(form.hours, 10) || 0
-  const m = parseInt(form.minutes, 10) || 0
+  const h = parseInt(toAscii(form.hours), 10) || 0
+  const m = parseInt(toAscii(form.minutes), 10) || 0
   if (h === 0 && m === 0) return toasts.error('Duration required')
 
   const hours = toDecimalHours(clampHour(form.hours), clampMinute(form.minutes), form.isUnder)
@@ -144,13 +145,14 @@ const formatHours = hours => {
               <label class="absent-field">
                 <span>Absent</span>
                 <input
-                  type="number"
-                  lang="en"
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
                   min="0"
                   max="31"
                   step="1"
                   value={absentFor(employee.id)}
-                  oninput={e => handleAbsentChange(employee.id, e.currentTarget.value)}
+                  oninput={e => handleAbsentChange(employee.id, asciiValue(e.currentTarget, false))}
                 >
               </label>
               <span
@@ -201,29 +203,31 @@ const formatHours = hours => {
               >
               <div class="time-inputs">
                 <input
-                  type="number"
-                  lang="en"
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
                   placeholder="Hr"
                   min="0"
                   max="99"
                   step="1"
                   value={forms[employee.id]?.hours || ''}
                   oninput={e => {
-                    const v = Math.max(0, Math.min(99, Math.floor(+e.currentTarget.value) || 0))
+                    const v = Math.max(0, Math.min(99, Math.floor(num(asciiValue(e.currentTarget, false))) || 0))
                     e.currentTarget.value = String(v)
                     forms[employee.id] = { ...forms[employee.id], hours: String(v) }
                   }}
                 >
                 <input
-                  type="number"
-                  lang="en"
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
                   placeholder="Min"
                   min="0"
                   max="60"
                   step="1"
                   value={forms[employee.id]?.minutes || ''}
                   oninput={e => {
-                    const v = Math.max(0, Math.min(60, Math.floor(+e.currentTarget.value) || 0))
+                    const v = Math.max(0, Math.min(60, Math.floor(num(asciiValue(e.currentTarget, false))) || 0))
                     e.currentTarget.value = String(v)
                     forms[employee.id] = { ...forms[employee.id], minutes: String(v) }
                   }}
@@ -248,8 +252,8 @@ const formatHours = hours => {
                   class="primary"
                   onclick={() => handleUpdate(employee.id)}
                   disabled={!forms[employee.id]?.label ||
-                    (!(parseInt(forms[employee.id]?.hours, 10) || 0) &&
-                      !(parseInt(forms[employee.id]?.minutes, 10) || 0))}
+                    (!(parseInt(toAscii(forms[employee.id]?.hours), 10) || 0) &&
+                      !(parseInt(toAscii(forms[employee.id]?.minutes), 10) || 0))}
                 >
                   <Icon icon="tabler:check" width="1rem" height="1rem" />Update
                 </button>
@@ -259,8 +263,8 @@ const formatHours = hours => {
                   class="primary"
                   onclick={() => handleAdd(employee.id)}
                   disabled={!forms[employee.id]?.label ||
-                    (!(parseInt(forms[employee.id]?.hours, 10) || 0) &&
-                      !(parseInt(forms[employee.id]?.minutes, 10) || 0))}
+                    (!(parseInt(toAscii(forms[employee.id]?.hours), 10) || 0) &&
+                      !(parseInt(toAscii(forms[employee.id]?.minutes), 10) || 0))}
                 >
                   <Icon icon={ICONS.add} width="1rem" height="1rem" />Add
                 </button>
@@ -441,21 +445,24 @@ const formatHours = hours => {
 
 .item-form
   @extend %grid
+  grid-template-columns: minmax(0, 1fr)
   gap: 0.5rem
 
 .form-fields
   @extend %grid
-  grid-template-columns: 1fr
+  grid-template-columns: minmax(0, 1fr)
   gap: 0.5rem
 
   input
     @extend %input-base
+    width: 100%
+    min-width: 0
     padding: 0.5rem 0.75rem
     font-size: 0.9rem
 
 .time-inputs
   display: grid
-  grid-template-columns: 1fr 1fr 50px
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 50px
   gap: 0.35rem
   align-items: center
 

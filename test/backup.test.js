@@ -496,6 +496,45 @@ const run = () => {
     assert.notEqual(fa.year, new Date().getFullYear())
   }
 
+  {
+    const config = normalizeBasicConfig({
+      workdayHours: '۸',
+      overtimeRate: '۱٫۵',
+      undertimeRate: '٠.٥',
+      workingDaysPerMonth: '۲۲',
+      monthDays: '۳۰',
+      month: '۳',
+    })
+    assert.equal(config.workdayHours, 8)
+    assert.equal(config.overtimeRate, 1.5)
+    assert.equal(config.undertimeRate, 0.5)
+    assert.equal(config.workingDaysPerMonth, 22)
+    assert.equal(config.monthDays, 30)
+    assert.equal(config.month, 3)
+
+    const attendance = normalizeAttendanceStore({
+      '2026-11': { emp: { absent: '۲', items: [{ id: 'a', label: 'x', hours: '۱٫۵' }] } },
+    })
+    assert.equal(attendance['2026-11'].emp.absent, 2)
+    assert.equal(attendance['2026-11'].emp.items[0].hours, 1.5)
+
+    const adjustments = normalizeAdjustmentsStore({
+      '2026-11': { emp: [{ id: 'j', label: 'x', amount: '۱٬۲۰۰٫۵' }] },
+    })
+    assert.equal(adjustments['2026-11'].emp[0].amount, 1200.5)
+
+    const backup = normalizeBackupData({
+      xpayroll_employees: [{ id: 'emp', name: 'A', dailySalary: '۳۰۰۰', yearsOfExperience: '۲٫۵' }],
+      xpayroll_rules: [
+        { id: 'rule', type: RULE_TYPES.FIXED, value: '۱۲', category: RULE_CATEGORIES.BONUS, order: '۱' },
+      ],
+    })
+    assert.equal(backup.xpayroll_employees[0].dailySalary, 3000)
+    assert.equal(backup.xpayroll_employees[0].yearsOfExperience, 2.5)
+    assert.equal(backup.xpayroll_rules[0].value, 12)
+    assert.equal(backup.xpayroll_rules[0].order, 1)
+  }
+
   console.log('backup.test.js: all passed')
 }
 

@@ -1,6 +1,7 @@
 <script>
 import Icon from '@iconify/svelte/dist/OfflineIcon.svelte'
 import { calculateHourlyRate, formatCurrency, generateEmployeeId } from '../core.js'
+import { asciiValue, num, toAscii } from '../digits.js'
 import { confirmDialog } from '../lib/dialog.js'
 import { ICONS } from '../lib/icons.js'
 import { toasts } from '../lib/toast.js'
@@ -105,11 +106,9 @@ const saveEmployee = () => {
     [!newEmployee.gender, 'gender'],
     [!newEmployee.maritalStatus, 'maritalStatus'],
     [!newEmployee.childrenStatus, 'childrenStatus'],
-    [!newEmployee.dailySalary || newEmployee.dailySalary === '' || Number(newEmployee.dailySalary) <= 0, 'dailySalary'],
+    [!newEmployee.dailySalary || newEmployee.dailySalary === '' || num(newEmployee.dailySalary) <= 0, 'dailySalary'],
     [
-      !newEmployee.yearsOfExperience ||
-        newEmployee.yearsOfExperience === '' ||
-        Number(newEmployee.yearsOfExperience) < 0,
+      !newEmployee.yearsOfExperience || newEmployee.yearsOfExperience === '' || num(newEmployee.yearsOfExperience) < 0,
       'yearsOfExperience',
     ],
   ]
@@ -127,8 +126,8 @@ const saveEmployee = () => {
   try {
     const probation = normalizeProbationFields({
       ...newEmployee,
-      dailySalary: parseInt(newEmployee.dailySalary, 10),
-      yearsOfExperience: parseFloat(newEmployee.yearsOfExperience),
+      dailySalary: parseInt(toAscii(newEmployee.dailySalary), 10),
+      yearsOfExperience: parseFloat(toAscii(newEmployee.yearsOfExperience)),
     })
     const data = {
       name: probation.name,
@@ -329,10 +328,12 @@ const deleteEmployee = async id => {
               <input
                 {...field}
                 id={`employee-${field.key}`}
-                lang="en"
+                type="text"
+                inputmode="decimal"
+                dir="ltr"
                 value={newEmployee[field.key] || ''}
                 oninput={e => {
-                  const value = parseFloat(e.currentTarget.value) || 0
+                  const value = parseFloat(asciiValue(e.currentTarget)) || 0
                   newEmployee[field.key] = Math.max(0, value)
                   if (errors[field.key]) errors[field.key] = false
                 }}
@@ -341,11 +342,13 @@ const deleteEmployee = async id => {
               <input
                 {...field}
                 id={`employee-${field.key}`}
-                lang={field.type === 'number' ? 'en' : undefined}
+                type={field.type === 'number' ? 'text' : field.type}
+                inputmode={field.type === 'number' ? 'decimal' : undefined}
+                dir={field.type === 'number' ? 'ltr' : undefined}
                 value={newEmployee[field.key] || ''}
                 oninput={e => {
                   const target = e.currentTarget
-                  newEmployee[field.key] = field.type === 'number' ? +target.value : target.value
+                  newEmployee[field.key] = field.type === 'number' ? num(asciiValue(target)) : target.value
                   if (errors[field.key]) errors[field.key] = false
                 }}
               >

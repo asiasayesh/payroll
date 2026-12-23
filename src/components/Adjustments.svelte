@@ -1,6 +1,7 @@
 <script>
 import Icon from '@iconify/svelte/dist/OfflineIcon.svelte'
 import { formatCurrency, round2 } from '../core.js'
+import { asciiValue, toAscii } from '../digits.js'
 import { confirmDialog } from '../lib/dialog.js'
 import { ICONS } from '../lib/icons.js'
 import { toasts } from '../lib/toast.js'
@@ -30,7 +31,7 @@ $effect(() => {
 })
 
 const toSignedAmount = (value, isDeduct) => {
-  const amount = Math.abs(parseFloat(value))
+  const amount = Math.abs(parseFloat(toAscii(value)))
   if (Number.isNaN(amount) || amount === 0) return NaN
   return isDeduct ? -amount : amount
 }
@@ -202,15 +203,17 @@ const submitAdjustment = employeeId =>
               >
               <div class="amount-inputs">
                 <input
-                  type="number"
-                  lang="en"
+                  type="text"
+                  inputmode="decimal"
+                  dir="ltr"
                   placeholder="Amount"
                   min="0"
                   step="0.01"
                   value={adjustmentForms[employee.id]?.amount || ''}
                   oninput={e => {
-                    const v = Math.max(0, parseFloat(e.currentTarget.value) || 0)
-                    e.currentTarget.value = e.currentTarget.value === '' ? '' : String(v)
+                    const raw = asciiValue(e.currentTarget)
+                    const v = Math.max(0, parseFloat(raw) || 0)
+                    e.currentTarget.value = raw === '' ? '' : String(v)
                     adjustmentForms[employee.id] = { ...adjustmentForms[employee.id], amount: e.currentTarget.value }
                   }}
                   onkeydown={e => e.key === 'Enter' && submitAdjustment(employee.id)}
@@ -412,21 +415,24 @@ const submitAdjustment = employeeId =>
 
 .adjustment-form
   @extend %grid
+  grid-template-columns: minmax(0, 1fr)
   gap: 0.5rem
 
 .form-fields
   @extend %grid
-  grid-template-columns: 1fr
+  grid-template-columns: minmax(0, 1fr)
   gap: 0.5rem
 
   input
     @extend %input-base
+    width: 100%
+    min-width: 0
     padding: 0.5rem 0.75rem
     font-size: 0.9rem
 
 .amount-inputs
   display: grid
-  grid-template-columns: 1fr 70px
+  grid-template-columns: minmax(0, 1fr) 70px
   gap: 0.35rem
   align-items: center
 

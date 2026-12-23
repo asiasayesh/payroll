@@ -3,6 +3,7 @@
  */
 
 import pkg from '../package.json' with { type: 'json' }
+import { num } from './digits.js'
 import { normalizeProbationFields } from './probation.js'
 import { ensureRuleId } from './rules.js'
 
@@ -68,7 +69,7 @@ export const currentLocalePeriod = (locale, date = new Date()) => {
 }
 
 const inSpan = (value, min, max, fallback) => {
-  const n = Number(value)
+  const n = num(value)
   return Number.isInteger(n) && n >= min && n <= max ? n : fallback
 }
 
@@ -133,12 +134,13 @@ export const BACKUP_DEFAULTS = {
 }
 
 const isObject = v => v && typeof v === 'object' && !Array.isArray(v)
-const toNum = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback)
+const toNum = (v, fallback) => (Number.isFinite(num(v)) ? num(v) : fallback)
 const toPositiveNum = (v, fallback) => {
-  const n = Number(v)
+  const n = num(v)
   return Number.isFinite(n) && n > 0 ? n : fallback
 }
-const finite = v => Number.isFinite(Number(v))
+const finite = v => Number.isFinite(num(v))
+const asNum = v => (typeof v === 'string' && finite(v) ? num(v) : v)
 
 const parseJsonOrRaw = raw => {
   try {
@@ -192,7 +194,7 @@ const normalizeAttendanceItem = item =>
     ? {
         id: String(item.id || `att_${Date.now().toString(36)}`),
         label: String(item.label || 'Attendance'),
-        hours: finite(item.hours) ? Number(item.hours) : 0,
+        hours: finite(item.hours) ? num(item.hours) : 0,
       }
     : null
 
@@ -200,13 +202,13 @@ export const normalizeAttendance = data => {
   const source = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : []
   return {
     items: source.map(normalizeAttendanceItem).filter(Boolean),
-    absent: Array.isArray(data) ? 0 : Math.max(0, Math.floor(Number(data?.absent) || 0)),
+    absent: Array.isArray(data) ? 0 : Math.max(0, Math.floor(num(data?.absent) || 0)),
   }
 }
 
 const normalizeAdjustment = adj => {
   if (!adj || typeof adj !== 'object') return null
-  const amount = Number(adj.amount)
+  const amount = num(adj.amount)
   if (!finite(amount) || amount === 0) return null
   return {
     id: String(adj.id || `adj_${Date.now().toString(36)}`),
@@ -243,7 +245,7 @@ export const normalizeBasicConfig = c => {
 export const normalizeRules = list => {
   const used = new Set()
   return (Array.isArray(list) ? list : [])
-    .map((r, i) => ({ ...r, order: finite(r?.order) ? Number(r.order) : i + 1 }))
+    .map((r, i) => ({ ...r, value: asNum(r?.value), order: finite(r?.order) ? num(r.order) : i + 1 }))
     .map(r => {
       const id = uniqId(ensureRuleId(r), used)
       used.add(id)
@@ -251,7 +253,14 @@ export const normalizeRules = list => {
     })
 }
 
-export const normalizeEmployee = emp => normalizeProbationFields(emp)
+export const normalizeEmployee = emp => {
+  const next = normalizeProbationFields(emp)
+  return {
+    ...next,
+    ...('dailySalary' in next ? { dailySalary: asNum(next.dailySalary) } : {}),
+    ...('yearsOfExperience' in next ? { yearsOfExperience: asNum(next.yearsOfExperience) } : {}),
+  }
+}
 
 export const normalizeAttendanceStore = store => mapByPeriod(store, normalizeAttendance)
 
@@ -269,7 +278,7 @@ const NORMALIZERS = {
   xpayroll_attendance_items: normalizeAttendanceStore,
   xpayroll_adjustments: normalizeAdjustmentsStore,
   xpayroll_theme: v => ({ mode: v?.mode === 'dark' ? 'dark' : 'light' }),
-  xpayroll_wizard_step: v => (finite(v) ? Number(v) : 0),
+  xpayroll_wizard_step: v => (finite(v) ? num(v) : 0),
   xpayroll_payroll: normalizeObjectStore,
   xpayroll_salary_records: normalizeObjectStore,
 }

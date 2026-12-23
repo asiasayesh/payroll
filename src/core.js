@@ -2,6 +2,7 @@
  * Core utilities and session I/O
  */
 
+import { num, toAscii } from './digits.js'
 import {
   buildBackupPayload,
   listSessionKeys,
@@ -18,9 +19,9 @@ export const round2 = n => Math.round(n * 100) / 100
 
 /** (dailySalary ÷ rate) × hours */
 export const attendancePay = (hours, rate, dailySalary) => {
-  const h = Number(hours)
-  const r = Number(rate)
-  const s = Number(dailySalary)
+  const h = num(hours)
+  const r = num(rate)
+  const s = num(dailySalary)
   if (!h || !r || !s) return 0
   return (s / r) * h
 }
@@ -30,10 +31,10 @@ export const calculateDailyRate = dailySalary => dailySalary
 export const calculateHourlyRate = (dailySalary, workdayHours = 8) => dailySalary / workdayHours
 
 export const formatCurrency = (amount, locale = 'id-ID', currency = 'IDR', currencySymbol = null, decimals = 0) => {
-  if (amount === undefined || amount === null || Number.isNaN(Number(amount))) {
+  if (amount === undefined || amount === null || Number.isNaN(num(amount))) {
     return currencySymbol ? `${currencySymbol} 0` : '0'
   }
-  const numAmount = typeof amount === 'number' ? amount : parseFloat(amount) || 0
+  const numAmount = typeof amount === 'number' ? amount : parseFloat(toAscii(amount)) || 0
   if (currencySymbol) {
     return `${currencySymbol} ${numAmount.toLocaleString(locale, {
       minimumFractionDigits: decimals,

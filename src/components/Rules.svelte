@@ -1,5 +1,6 @@
 <script>
 import Icon from '@iconify/svelte/dist/OfflineIcon.svelte'
+import { asciiValue, num } from '../digits.js'
 import { confirmDialog } from '../lib/dialog.js'
 import { ICONS } from '../lib/icons.js'
 import { toasts } from '../lib/toast.js'
@@ -165,7 +166,8 @@ const saveRule = () => {
   if (Object.values(errors).some(Boolean)) return toasts.error('Fix errors below')
 
   try {
-    editingRule ? updateRule(editingRule.id, newRule) : addRule(newRule)
+    if (editingRule) updateRule(editingRule.id, newRule)
+    if (!editingRule) addRule(newRule)
     toasts.success(editingRule ? 'Rule updated' : 'Rule added')
     resetForm()
   } catch (e) {
@@ -249,15 +251,16 @@ const handleDeleteClick = withStop(deleteRule)
           {:else}
             <input
               id={`config-${f.key}`}
-              type={f.type}
-              lang={f.type === 'number' ? 'en' : undefined}
+              type={f.type === 'number' ? 'text' : f.type}
+              inputmode={f.type === 'number' ? 'decimal' : undefined}
+              dir={f.type === 'number' ? 'ltr' : undefined}
               min={f.min}
               max={f.max}
               step={f.step}
               value={basicConfigData[f.key] ?? f.fallback}
               oninput={e => {
-                const raw = e.target.value
-                const val = f.type === 'number' ? (raw === '' ? f.fallback : +raw) : raw || f.fallback
+                const raw = f.type === 'number' ? asciiValue(e.currentTarget) : e.target.value
+                const val = f.type === 'number' ? (raw === '' ? f.fallback : num(raw)) : raw || f.fallback
                 updateBasicConfigField(f.key, val)
               }}
             >
@@ -407,13 +410,14 @@ const handleDeleteClick = withStop(deleteRule)
       <label class="field" class:error={errors.value}>
         <span>Value</span>
         <input
-          type="number"
-          lang="en"
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
           min="0"
           step={newRule.type.includes('percentage') ? 0.01 : 1}
           value={newRule.value}
           oninput={e => {
-            newRule.value = +e.target.value
+            newRule.value = num(asciiValue(e.currentTarget))
             errors.value = false
           }}
         >
