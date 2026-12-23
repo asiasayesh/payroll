@@ -56,4 +56,28 @@ const tablerCollection = {
 
 addCollection(tablerCollection)
 
+const TEXT_TYPES = ['text', 'search', 'tel', 'url', 'email', 'password', 'number']
+const TEXT_INPUT = `textarea, input:is(:not([type]), ${TEXT_TYPES.map(type => `[type=${type}]`).join(', ')})`
+const PENDING = 'data-select'
+
+const textInput = el => el?.matches?.(TEXT_INPUT) && el
+const pendingInput = el => el?.matches?.(`[${PENDING}]`) && el
+const select = input => input?.select()
+const clearPending = () => document.querySelector(`[${PENDING}]`)?.removeAttribute(PENDING)
+
+const markPending = input => {
+  input?.setAttribute(PENDING, '')
+  return input
+}
+
+const selectOnFocus = {
+  focusin: ({ target }) => select(markPending(textInput(target))),
+  mouseup: ({ target }) => select(pendingInput(target)),
+  click: ({ target }) => select(pendingInput(target)),
+  pointerdown: clearPending,
+  focusout: clearPending,
+}
+
+Object.entries(selectOnFocus).map(([type, handler]) => document.addEventListener(type, handler, true))
+
 mount(App, { target: document.getElementById('app') })

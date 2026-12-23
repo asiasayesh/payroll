@@ -152,6 +152,7 @@ const formatHours = hours => {
                   max="31"
                   step="1"
                   value={absentFor(employee.id)}
+                  class:absent={absentFor(employee.id) > 0}
                   oninput={e => handleAbsentChange(employee.id, asciiValue(e.currentTarget, false))}
                 >
               </label>
@@ -349,10 +350,17 @@ const formatHours = hours => {
 
     input
       @extend %input-base
+      --tint: var(--surface-success)
       width: 3.5rem
       padding: 0.25rem 0.4rem
       text-align: center
       font-size: 0.85rem
+
+      &, &:focus
+        background: var(--tint)
+
+      &.absent
+        --tint: var(--surface-warning)
 
   .total-hours
     font-weight: 600

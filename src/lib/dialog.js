@@ -144,7 +144,6 @@ export async function filenamePromptDialog(
     document.body.appendChild(dialog)
     dialog.showModal()
     input?.focus()
-    input?.setSelectionRange(input?.value?.length ?? 0, input?.value?.length ?? 0)
   })
 }
 

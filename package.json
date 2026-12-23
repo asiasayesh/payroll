@@ -2,7 +2,7 @@
   "name": "payroll",
   "description": "A lightweight, browser-based payroll management system for SMEs",
   "private": true,
-  "version": "8.6.0",
+  "version": "8.9.0",
   "type": "module",
   "packageManager": "pnpm@12.28.0",
   "license": "AGPL-3.0",
