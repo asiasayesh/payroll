@@ -15,27 +15,63 @@ const esc = s =>
     .replace(/>/g, '&gt;')
 
 const styles = `
+  :host { font-family: 'Courier New', monospace; font-size: 10.5pt; line-height: 1.35; padding: 0.5rem; color: #000; font-weight: 700; background: #fff; color-scheme: light; direction: ltr; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Courier New', monospace; font-size: 10.5pt; line-height: 1.35; padding: 1rem; color: #000; font-weight: 700; }
-  .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 0.75rem; margin-bottom: 1rem; }
-  .header h1 { font-size: 17pt; margin-bottom: 0.1rem; letter-spacing: 2px; font-weight: 900; }
-  .header p { font-size: 10.5pt; color: #111; font-weight: 900; }
+  .header {
+    text-align: center; border-bottom: 2px solid #000; padding-bottom: 0.75rem; margin-bottom: 1rem;
+    h1 { font-size: 17pt; margin-bottom: 0.1rem; letter-spacing: 2px; font-weight: 900; }
+    p { font-size: 10.5pt; color: #111; font-weight: 900; }
+  }
   .section { margin-bottom: 0.75rem; }
   .section-title { font-weight: 900; font-size: 12pt; border-bottom: 1px solid #000; padding-bottom: 0.15rem; margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 1px; text-align: right; }
-  .row { display: flex; justify-content: space-between; padding: 0.15rem 0; border-bottom: 1px dotted #ccc; font-size: 10.5pt; }
-  .row:last-child { border-bottom: none; }
-  .row.subtotal { border-top: 1px solid #000; border-bottom: 1px solid #000; font-weight: 900; margin-top: 0.35rem; padding: 0.35rem 0; }
-  .row.heading .label { font-size: 12pt; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
-  .row.total { border-top: 2px solid #000; font-weight: 900; margin-top: 0.35rem; padding: 0.5rem 0; }
+  .row {
+    display: flex; justify-content: space-between; padding: 0.15rem 0; border-bottom: 1px dotted #ccc; font-size: 10.5pt;
+    &:last-child { border-bottom: none; }
+    &.subtotal { border-top: 1px solid #000; border-bottom: 1px solid #000; font-weight: 900; margin-top: 0.35rem; padding: 0.35rem 0; }
+    &.heading .label { font-size: 12pt; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+    &.total { border-top: 2px solid #000; font-weight: 900; margin-top: 0.35rem; padding: 0.5rem 0; }
+  }
   .label { color: #111; font-weight: 900; text-align: right; }
   .value { font-weight: 900; text-align: left; font-family: 'Courier New', monospace; font-size: 10.5pt; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem 1rem; margin-bottom: 0.75rem; text-align: center; font-size: 10.5pt; color: #111; font-weight: 900; }
-  .stats .stat-label { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.75; }
-  .stats .stat-value { font-weight: 900; font-variant-numeric: tabular-nums; }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem 1rem; margin-bottom: 0.75rem; text-align: center; font-size: 10.5pt; color: #111; font-weight: 900;
+    .stat-label { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.75; }
+    .stat-value { font-weight: 900; font-variant-numeric: tabular-nums; }
+  }
   .footer-sep { border: none; border-top: 1px solid #000; margin: 0.75rem 0 0.5rem; }
   .footer-label { text-align: center; font-size: 9pt; font-weight: 800; margin-bottom: 0.5rem; }
-  @media print { body { padding: 0.5rem; } }
 `
+
+const pageStyles = `
+  #payslip { display: none; }
+  @media print {
+    html:has(#payslip),
+    body:has(#payslip) {
+      overflow: visible !important;
+      height: auto !important;
+      max-width: none !important;
+      margin: 0 !important;
+      background: #fff !important;
+      color-scheme: light;
+    }
+    body:has(#payslip) {
+      & > :not(#payslip),
+      &::before { display: none !important; }
+    }
+    #payslip { display: block; }
+  }
+`
+
+const payslipHost = () => {
+  const found = document.getElementById('payslip')
+  if (found) return found
+  const style = document.createElement('style')
+  style.textContent = pageStyles
+  document.head.append(style)
+  const host = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'payslip' }))
+  host.attachShadow({ mode: 'open' })
+  return host
+}
 
 export const row = (label, value, cls = '') =>
   `<div class="row ${cls}"><span class="value">${esc(value)}</span><span class="label">${esc(label)}</span></div>`
@@ -116,14 +152,8 @@ export const buildPrintHtml = (result, period, config = {}) => {
     ? `${esc(probationLabel)} - ${esc(result.employee.name)} · ${esc(periodLabel)}`
     : `${esc(result.employee.name)} · ${esc(periodLabel)}`
 
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <title>Payslip - ${esc(result.employee.name)} - ${esc(periodLabel)}</title>
-  <style>${styles}</style>
-</head>
-<body>
+  return `<style>${styles}</style>
+  <span hidden data-title>Payslip - ${esc(result.employee.name)} - ${esc(periodLabel)}</span>
   <div class="header">
     ${organizationName ? `<h1>${esc(organizationName)}</h1>` : ''}
     <p>${headerLine}</p>
@@ -144,29 +174,21 @@ export const buildPrintHtml = (result, period, config = {}) => {
   
   ${row(labels.summary, fmt(result.finalSalary), 'total')}
 
-  ${footerLabel ? `<hr class="footer-sep"><div class="footer-label">${esc(footerLabel)}</div>` : ''}
-</body>
-</html>`
+  ${footerLabel ? `<hr class="footer-sep"><div class="footer-label">${esc(footerLabel)}</div>` : ''}`
 }
 
 export const printEmployeeReport = (result, period, config = {}) => {
-  const html = buildPrintHtml(result, period, config)
-  const printUrl = `${window.location.origin}${window.location.pathname}#print`
-  const win = window.open(printUrl, '_blank', 'width=800,height=600')
-  if (!win) return
-
-  const renderAndPrint = () => {
-    win.document.open()
-    win.document.write(html)
-    win.document.close()
-    win.onafterprint = () => win.close()
-    win.focus()
-    win.print()
-  }
-
-  if (win.document.readyState === 'complete') {
-    setTimeout(renderAndPrint, 0)
-    return
-  }
-  win.addEventListener('load', renderAndPrint, { once: true })
+  const host = payslipHost()
+  host.shadowRoot.innerHTML = buildPrintHtml(result, period, config)
+  host.dataset.title ??= document.title
+  document.title = host.shadowRoot.querySelector('[data-title]').textContent
+  window.addEventListener(
+    'afterprint',
+    () => {
+      document.title = host.dataset.title
+      delete host.dataset.title
+    },
+    { once: true },
+  )
+  window.print()
 }
