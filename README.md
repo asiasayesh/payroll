@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="public/logo.svg" height="128" alt="FlexiPayroll logo">
-  <h1>FlexiPayroll</h1>
+  <img src="public/logo.svg" height="128" alt="payroll logo">
+  <h1>payroll</h1>
   <p>Local-first payroll management for small businesses</p>
   <img src=".github/assets/social.png" width="70%" alt="FlexiPayroll interface">
 </div>
 
 ---
 
-FlexiPayroll calculates monthly payroll from attendance, business rules, and employee adjustments. It runs entirely in the browser, stores data in `localStorage`, and needs no account or backend.
+payroll calculates monthly payroll from attendance, business rules, and employee adjustments. It runs entirely in the browser, stores data in `localStorage`, and needs no account or backend.
 
 ## Features
 

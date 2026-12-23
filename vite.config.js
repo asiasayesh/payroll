@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite'
 
-const base = process.env.BASE || '/flexipayroll/'
+const base = process.env.BASE || '/payroll/'
 const root = import.meta.dirname
 
 export default defineConfig({
